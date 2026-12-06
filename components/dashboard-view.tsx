@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock, Flame, Layers, Loader, Target, UserX, CalendarClock, Sparkles, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
@@ -8,7 +8,7 @@ import { useTracker, EMPTY_FILTERS } from './tracker-provider';
 import { Avatar, Ring, Skeleton, PriorityIcon, StatusDot } from './ui';
 import { ActivityItem } from './activity-item';
 import { PRIORITIES, PRIORITY_META } from '@/lib/constants';
-import { cn, dueInfo, fmtDate, greeting, timeAgo, todayStr } from '@/lib/utils';
+import { cn, dueInfo, greeting, timeAgo, todayStr } from '@/lib/utils';
 import type { Card } from '@/lib/types';
 
 const DONE = '#10b981', PROG = '#1593b8', TODO = '#dbe3ec';
@@ -73,12 +73,7 @@ export function DashboardView() {
     <div className="space-y-4 sm:space-y-6">
       {/* Hero */}
       <section className="relative overflow-hidden rounded-2xl bg-navy-950 p-5 text-white shadow-float sm:rounded-3xl sm:p-8">
-        <div className="absolute inset-0 bg-[radial-gradient(700px_300px_at_15%_0%,rgba(21,147,184,0.55),transparent_70%),radial-gradient(500px_300px_at_100%_100%,rgba(124,92,255,0.35),transparent_70%)]" />
-        <svg className="absolute top-0 right-0 hidden h-full w-1/2 opacity-[0.15] sm:block" viewBox="0 0 400 200" preserveAspectRatio="xMaxYMid slice" aria-hidden>
-          {[[40, 40], [120, 20], [200, 70], [300, 30], [360, 110], [260, 150], [150, 140], [80, 180]].map(([x, y], i, a) => (
-            <g key={i}><circle cx={x} cy={y} r="4" fill="#6cc8e3" />{a[i + 1] && <line x1={x} y1={y} x2={a[i + 1][0]} y2={a[i + 1][1]} stroke="#6cc8e3" />}</g>
-          ))}
-        </svg>
+        <div className="absolute inset-0 bg-[radial-gradient(900px_320px_at_10%_-30%,rgba(21,147,184,0.35),transparent_70%)]" />
         <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center">
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-3">
@@ -102,7 +97,9 @@ export function DashboardView() {
             </div>
             <div className="mt-2 flex gap-4 text-xs text-slate-400"><span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-400" />Done</span><span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-brand-400" />In progress</span><span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-white/20" />To do</span></div>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-6 sm:gap-8">
+            <LiveClock />
+            <span className="hidden h-20 w-px bg-white/10 sm:block" />
             <Ring value={pct / 100} size={typeof window !== 'undefined' && window.innerWidth < 640 ? 112 : 148} stroke={12} color="url(#heroGrad)" track="rgba(255,255,255,0.1)">
               <div className="text-center"><div className="font-display text-4xl font-bold">{pct}<span className="text-xl text-slate-400">%</span></div><div className="text-[11px] tracking-wider text-slate-400 uppercase">complete</div></div>
             </Ring>
@@ -277,7 +274,7 @@ export function DashboardView() {
           <div className="thin-scroll mt-1 max-h-[300px] divide-y divide-slate-50 overflow-y-auto pr-1">{acts.map(a => <ActivityItem key={a.id} a={a} compact />)}</div>
         </div>
       </section>
-      <p className="text-center text-xs text-slate-400">Updated live · {fmtDate(new Date().toISOString(), { weekday: 'long' })}</p>
+      
     </div>
   );
 }
@@ -395,5 +392,24 @@ function DashCalendar({ cards }: { cards: Card[] }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/* ---------------- live clock in the banner ---------------- */
+function LiveClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), 1000 * 15);
+    return () => clearInterval(id);
+  }, []);
+  if (!now) return <div className="w-[150px]" />;
+  const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const [hm, ampm] = time.split(' ');
+  return (
+    <div className="text-left sm:text-right">
+      <div className="font-display text-4xl font-bold tabular-nums text-white sm:text-5xl">{hm}<span className="ml-1.5 text-base font-semibold text-slate-400">{ampm}</span></div>
+      <div className="mt-1 text-[13px] text-slate-400">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+    </div>
   );
 }
