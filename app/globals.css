@@ -4,55 +4,61 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-navy-950: #071a2c;
-  --color-navy-900: #0b2540;
-  --color-navy-800: #0f3a5f;
-  --color-navy-700: #154a75;
-  --color-brand-50: #ebf8fc;
-  --color-brand-100: #cfeef7;
+  /* brand — taken from the Global Teams logo */
+  --color-navy-950: #0c1d30;
+  --color-navy-900: #12304f;
+  --color-navy-800: #17375e;
+  --color-navy-700: #1f4a7a;
+  --color-brand-50: #eef6fa;
+  --color-brand-100: #d7ebf3;
   --color-brand-200: #a3def0;
   --color-brand-300: #6cc8e3;
   --color-brand-400: #34aed1;
-  --color-brand-500: #1593b8;
-  --color-brand-600: #0f7799;
-  --color-brand-700: #0f5f7c;
-  --color-canvas: #f4f7fb;
+  --color-brand-500: #1689b0;
+  --color-brand-600: #12729a;
+
+  --color-canvas: #f7f7f8;
+  --color-line: #e7e7ea;
+  --color-line-strong: #d6d6db;
+  --color-ink: #18181b;
+  --color-ink-2: #52525b;
+  --color-ink-3: #8b8b93;
+  --color-hover: #f3f3f5;
+  --color-selected: #eef3fa;
 
   --shadow-soft: 0 1px 2px rgb(15 42 74 / 0.04), 0 2px 8px rgb(15 42 74 / 0.05);
   --shadow-lift: 0 4px 10px rgb(15 42 74 / 0.06), 0 14px 32px rgb(15 42 74 / 0.10);
   --shadow-float: 0 24px 60px -12px rgb(7 26 44 / 0.35);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.04);
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.04), 0 8px 24px -6px rgb(0 0 0 / 0.16);
+  --shadow-modal: 0 0 0 1px rgb(0 0 0 / 0.05), 0 24px 64px -16px rgb(0 0 0 / 0.28);
 
-  --animate-fade-in: fade-in 0.25s ease-out both;
-  --animate-slide-in: slide-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-pop: pop 0.18s ease-out both;
-  @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  @keyframes slide-in { from { transform: translateX(100%); } to { transform: none; } }
-  @keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+  --animate-in: enter 0.14s ease-out both;
+  --animate-slide: slide 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes enter { from { opacity: 0; transform: translateY(-2px) scale(0.99); } to { opacity: 1; transform: none; } }
+  @keyframes slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 
 @layer base {
-  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-  body { @apply bg-canvas text-slate-800 font-sans; }
-  h1, h2, h3, h4 { @apply font-display tracking-tight text-navy-900; }
-  ::selection { background: var(--color-brand-200); }
-  :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
-  input[type='date']::-webkit-calendar-picker-indicator { opacity: 0.5; cursor: pointer; }
+  html { -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; }
+  body { @apply bg-canvas text-[14px] text-ink font-sans; }
+  h1, h2, h3, h4 { @apply font-semibold tracking-[-0.01em] text-ink; }
+  ::selection { background: var(--color-brand-100); }
+  :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 1px; border-radius: 4px; }
+  button { cursor: pointer; }
 }
 
 @layer components {
-  .glass { @apply bg-white/80 backdrop-blur-xl; }
+  .surface { @apply rounded-lg border border-line bg-white; }
+  .input {
+    @apply h-9 w-full rounded-md border border-line-strong bg-white px-3 text-[14px] text-ink outline-none transition
+      placeholder:text-ink-3 hover:border-[#c4c4cb] focus:border-navy-700 focus:ring-[3px] focus:ring-navy-700/10
+      disabled:cursor-not-allowed disabled:bg-canvas;
+  }
+  textarea.input { @apply h-auto py-2 leading-relaxed; }
+  .label { @apply mb-1.5 block text-[12px] font-medium text-ink-2; }
+  .thin-scroll { scrollbar-width: thin; scrollbar-color: #d4d4d8 transparent; }
+  /* used by the dashboard */
   .panel { @apply rounded-2xl border border-slate-200/70 bg-white shadow-soft; }
-  .field-input {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-[0_1px_0_rgb(15_42_74/0.03)]
-      placeholder:text-slate-400 transition focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100
-      disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500;
-  }
-  .label { @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
-  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: rgb(148 163 184 / 0.5) transparent; }
-  .bg-mesh {
-    background:
-      radial-gradient(1200px 500px at 0% -10%, rgb(21 147 184 / 0.10), transparent 60%),
-      radial-gradient(900px 400px at 100% 0%, rgb(124 92 255 / 0.07), transparent 60%),
-      var(--color-canvas);
-  }
+  .tabular { font-variant-numeric: tabular-nums; }
 }

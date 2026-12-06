@@ -33,7 +33,7 @@ drop function if exists public.login(text, text) cascade;
 drop function if exists public.whoami() cascade;
 drop function if exists public.logout() cascade;
 drop function if exists public.change_password(text, text) cascade;
-drop table if exists public.activity_log, public.comments, public.checklist_items, public.cards,
+drop table if exists public.notifications, public.card_dependencies, public.activity_log, public.comments, public.checklist_items, public.cards,
                      public.board_columns, public.boards, public.sessions, public.login_attempts,
                      public.members cascade;
 drop table if exists public.team_members cascade;

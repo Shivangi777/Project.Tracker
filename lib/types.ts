@@ -16,7 +16,14 @@ export interface ChecklistItem { id: string; card_id: string; text: string; done
 export interface Comment { id: string; card_id: string; author_id: string | null; body: string; created_at: string; updated_at: string; }
 export interface Activity { id: number; board_id: string | null; card_id: string | null; actor_id: string | null; action: string; entity: string; summary: string; details: Record<string, unknown>; created_at: string; }
 
+export interface Dependency { card_id: string; depends_on: string; created_by: string | null; created_at: string; }
+export interface Notification {
+  id: number; recipient_id: string; actor_id: string | null; card_id: string | null; board_id: string | null;
+  kind: string; card_title: string | null; message: string; read_at: string | null; created_at: string;
+}
+
 export interface DB {
   team_members: Member[]; boards: Board[]; board_columns: Column[]; cards: Card[];
   checklist_items: ChecklistItem[]; comments: Comment[]; activity_log: Activity[];
+  card_dependencies: Dependency[]; notifications: Notification[];
 }

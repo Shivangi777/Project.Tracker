@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { getSupabase } from '@/lib/supabase/client';
-import type { Board, Card, ChecklistItem, Column, Comment, DB, Member } from '@/lib/types';
+import type { Board, Card, ChecklistItem, Column, Comment, DB, Dependency, Member, Notification } from '@/lib/types';
 import { DEFAULT_COLUMNS } from '@/lib/constants';
 import { positionBetween, todayStr } from '@/lib/utils';
 
@@ -16,7 +16,7 @@ type Dialog =
   | { kind: 'confirm'; title: string; body: string; confirmLabel?: string; danger?: boolean; typeToConfirm?: string; onConfirm: () => void | Promise<void> }
   | null;
 
-const EMPTY_DB: DB = { team_members: [], boards: [], board_columns: [], cards: [], checklist_items: [], comments: [], activity_log: [] };
+const EMPTY_DB: DB = { team_members: [], boards: [], board_columns: [], cards: [], checklist_items: [], comments: [], activity_log: [], card_dependencies: [], notifications: [] };
 
 function useTrackerState(me: Member) {
   const supabase = getSupabase();
@@ -30,8 +30,13 @@ function useTrackerState(me: Member) {
   const [creating, setCreating] = useState<Partial<Card> | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [live, setLive] = useState(false);
+  const [featuresReady, setFeaturesReady] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const lastSelected = useRef<string | null>(null);
 
   /* ------------ load ------------ */
+  const seenNotif = useRef<number | null>(null);
   const load = useCallback(async () => {
     const q = (t: string, order = 'position') => supabase.from(t).select('*').order(order, { ascending: true });
     const res = await Promise.all([
@@ -42,8 +47,21 @@ function useTrackerState(me: Member) {
     ]);
     const bad = res.find(r => r.error);
     if (bad?.error) { setError(bad.error.message); setLoading(false); return; }
+    // optional tables (migration 002) — the app still works without them
+    const [deps, notifs] = await Promise.all([
+      supabase.from('card_dependencies').select('*'),
+      supabase.from('notifications').select('*').order('id', { ascending: false }).limit(200),
+    ]);
     const [m, b, c, k, ch, co, a] = res.map(r => r.data ?? []);
-    setDb({ team_members: m as Member[], boards: b as Board[], board_columns: c as Column[], cards: k as Card[], checklist_items: ch as ChecklistItem[], comments: co as Comment[], activity_log: a as DB['activity_log'] });
+    const notifications = (notifs.error ? [] : notifs.data ?? []) as Notification[];
+    // pop a toast for notifications that arrived since the last load
+    if (seenNotif.current !== null) {
+      notifications.filter(n => n.id > seenNotif.current! && !n.read_at).slice(0, 3).reverse().forEach(n => toast(n.message, { icon: '🔔' }));
+    }
+    seenNotif.current = Math.max(seenNotif.current ?? 0, ...notifications.map(n => n.id), 0);
+    setDb({ team_members: m as Member[], boards: b as Board[], board_columns: c as Column[], cards: k as Card[], checklist_items: ch as ChecklistItem[], comments: co as Comment[], activity_log: a as DB['activity_log'],
+      card_dependencies: (deps.error ? [] : deps.data ?? []) as Dependency[], notifications });
+    setFeaturesReady(!deps.error && !notifs.error);
     setError(null);
     setLoading(false);
   }, [supabase]);
@@ -65,7 +83,7 @@ function useTrackerState(me: Member) {
     if (c && /^[0-9a-f-]{36}$/i.test(c)) setOpenCardId(c);
     load();
     const ch = supabase.channel('tracker-live');
-    ['boards', 'board_columns', 'cards', 'checklist_items', 'comments', 'activity_log'].forEach(t =>
+    ['boards', 'board_columns', 'cards', 'checklist_items', 'comments', 'activity_log', 'card_dependencies', 'notifications'].forEach(t =>
       ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => reloadSoon()));
     ch.subscribe((status: string) => setLive(status === 'SUBSCRIBED'));
     const onFocus = () => reloadSoon();
@@ -78,6 +96,10 @@ function useTrackerState(me: Member) {
     if (!db.boards.length) return;
     if (!boardId || !db.boards.some(b => b.id === boardId)) setBoardIdState([...db.boards].sort((a, b) => a.position - b.position)[0].id);
   }, [db.boards, boardId]);
+
+  useEffect(() => {
+    setSelected(prev => { const ids = new Set(db.cards.map(c => c.id)); const n = new Set([...prev].filter(x => ids.has(x))); return n.size === prev.size ? prev : n; });
+  }, [db.cards]);
 
   useEffect(() => {
     try { localStorage.setItem('gt-tracker-ui', JSON.stringify({ boardId, filters })); } catch {}
@@ -104,6 +126,10 @@ function useTrackerState(me: Member) {
       commentsOf: (cid: string) => db.comments.filter(c => c.card_id === cid).sort((a, b) => a.created_at.localeCompare(b.created_at)),
       commentCount: (cid: string) => commentCount.get(cid) || 0,
       isDone, isOverdue,
+      blockersOf: (cid: string) => db.card_dependencies.filter(d => d.card_id === cid).map(d => db.cards.find(c => c.id === d.depends_on)).filter(Boolean) as Card[],
+      blockingOf: (cid: string) => db.card_dependencies.filter(d => d.depends_on === cid).map(d => db.cards.find(c => c.id === d.card_id)).filter(Boolean) as Card[],
+      openBlockers: (cid: string) => db.card_dependencies.filter(d => d.card_id === cid).map(d => db.cards.find(c => c.id === d.depends_on)).filter(c => c && !isDone(c)) as Card[],
+      unread: db.notifications.filter(n => !n.read_at).length,
       sections: [...new Set(db.cards.map(c => c.section).filter(Boolean) as string[])].sort(),
       labels: [...new Set(db.cards.flatMap(c => c.labels || []))].sort(),
       categories: [...new Set(db.cards.map(c => c.category).filter(Boolean) as string[])].sort(),
@@ -202,6 +228,8 @@ function useTrackerState(me: Member) {
       must(await supabase.from('cards').update(patch).eq('id', id));
     }, ok),
     moveCard: (id: string, column_id: string, position: number) => run(async () => {
+      const blockers = sel.openBlockers(id);
+      if (sel.column(column_id)?.is_done && blockers.length) toast.warning(`Heads up: still blocked by “${blockers[0].title}”${blockers.length > 1 ? ` and ${blockers.length - 1} more` : ''}`);
       patchLocal('cards', id, { column_id, position });
       must(await supabase.from('cards').update({ column_id, position }).eq('id', id));
     }),
@@ -230,15 +258,80 @@ function useTrackerState(me: Member) {
     }),
     updateComment: (id: string, body: string) => run(async () => { patchLocal('comments', id, { body }); must(await supabase.from('comments').update({ body }).eq('id', id)); }),
     deleteComment: (id: string) => run(async () => { removeLocal('comments', id); must(await supabase.from('comments').delete().eq('id', id)); }),
+
+    /* ---- dependencies ---- */
+    addDependency: (card_id: string, depends_on: string) => run(async () => {
+      must(await supabase.from('card_dependencies').insert({ card_id, depends_on }));
+      setDb(d => ({ ...d, card_dependencies: [...d.card_dependencies, { card_id, depends_on, created_by: me.id, created_at: new Date().toISOString() }] }));
+    }, 'Dependency added'),
+    removeDependency: (card_id: string, depends_on: string) => run(async () => {
+      setDb(d => ({ ...d, card_dependencies: d.card_dependencies.filter(x => !(x.card_id === card_id && x.depends_on === depends_on)) }));
+      must(await supabase.from('card_dependencies').delete().eq('card_id', card_id).eq('depends_on', depends_on));
+    }),
+
+    /* ---- notifications ---- */
+    markRead: (ids: number[]) => run(async () => {
+      if (!ids.length) return;
+      const now = new Date().toISOString();
+      setDb(d => ({ ...d, notifications: d.notifications.map(n => (ids.includes(n.id) ? { ...n, read_at: now } : n)) }));
+      must(await supabase.from('notifications').update({ read_at: now }).in('id', ids));
+    }),
+
+    /* ---- bulk ---- */
+    bulkUpdate: (ids: string[], patch: Partial<Card>, ok?: string) => run(async () => {
+      setDb(d => ({ ...d, cards: d.cards.map(c => (ids.includes(c.id) ? { ...c, ...patch } : c)) }));
+      must(await supabase.from('cards').update(patch).in('id', ids));
+    }, ok ?? `Updated ${ids.length} card${ids.length === 1 ? '' : 's'}`),
+    bulkMove: (ids: string[], column_id: string) => run(async () => {
+      const col = sel.column(column_id);
+      const list = db.cards.filter(c => c.column_id === column_id);
+      let p = Math.max(0, ...list.map(c => c.position)) + 1000;
+      const moves = ids.map(id => { const c = db.cards.find(x => x.id === id)!; return { id, board_id: c.board_id, position: (p += 1000) }; });
+      setDb(d => ({ ...d, cards: d.cards.map(c => { const m = moves.find(x => x.id === c.id); return m && c.board_id === col?.board_id ? { ...c, column_id, position: m.position } : c; }) }));
+      for (const m of moves) {
+        if (m.board_id !== col?.board_id) continue; // status must belong to the card's board
+        must(await supabase.from('cards').update({ column_id, position: m.position }).eq('id', m.id));
+      }
+    }, `Moved ${ids.length} card${ids.length === 1 ? '' : 's'}`),
+    bulkLabel: (ids: string[], label: string) => run(async () => {
+      for (const id of ids) {
+        const c = db.cards.find(x => x.id === id); if (!c || c.labels.includes(label)) continue;
+        const labels = [...c.labels, label];
+        patchLocal('cards', id, { labels });
+        must(await supabase.from('cards').update({ labels }).eq('id', id));
+      }
+    }, `Labelled ${ids.length} card${ids.length === 1 ? '' : 's'}`),
+    bulkDelete: (ids: string[]) => run(async () => {
+      setDb(d => ({ ...d, cards: d.cards.filter(c => !ids.includes(c.id)) }));
+      must(await supabase.from('cards').delete().in('id', ids));
+      setSelected(new Set());
+    }, `Deleted ${ids.length} card${ids.length === 1 ? '' : 's'}`),
   };
 
   return {
-    me, db, loading, error, live, reload: load,
+    me, db, loading, error, live, reload: load, featuresReady,
     boardId, setBoardId: setBoardIdState, board: db.boards.find(b => b.id === boardId) ?? null,
     filters, setFilters: setFiltersState, search, setSearch, filtersActive, visibleCards, matches,
     openCardId, openCard: (id: string) => { setCreating(null); setOpenCardId(id); }, closeCard: () => setOpenCardId(null),
     creating, newCard: (defaults: Partial<Card> = {}) => { setOpenCardId(null); setCreating(defaults); }, closeCreate: () => setCreating(null),
     dialog, setDialog,
+    paletteOpen, setPaletteOpen,
+    selected,
+    /** toggle one card; shift+click selects the range in `ordered` */
+    toggleSelect: (id: string, opts: { range?: boolean; ordered?: string[] } = {}) => {
+      setSelected(prev => {
+        const n = new Set(prev);
+        if (opts.range && opts.ordered && lastSelected.current) {
+          const a = opts.ordered.indexOf(lastSelected.current), b = opts.ordered.indexOf(id);
+          if (a >= 0 && b >= 0) { opts.ordered.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(x => n.add(x)); return n; }
+        }
+        if (n.has(id)) n.delete(id); else n.add(id);
+        lastSelected.current = id;
+        return n;
+      });
+    },
+    selectMany: (ids: string[], on = true) => setSelected(prev => { const n = new Set(prev); ids.forEach(i => (on ? n.add(i) : n.delete(i))); return n; }),
+    clearSelection: () => { setSelected(new Set()); lastSelected.current = null; },
     ...sel, actions,
   };
 }
