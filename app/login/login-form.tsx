@@ -26,7 +26,7 @@ export function LoginForm({ next }: { next: string }) {
             placeholder="••••••••••••" className={`${field} pr-12 pl-12`} maxLength={200} />
           <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Hide password' : 'Show password'}
             className="absolute top-1/2 right-3 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-xl text-[#5b6777] hover:bg-[#e7ecf1]">
-            {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+            {show ? <Eye className="h-[18px] w-[18px]" /> : <EyeOff className="h-[18px] w-[18px]" />}
           </button>
         </div>
       </div>
