@@ -49,7 +49,7 @@ export function FilterBar({ right }: { right?: React.ReactNode }) {
       <ListFilter className="hidden h-3.5 w-3.5 text-ink-3 sm:block" />
       <FilterPill k="assignee" label="Assignee" options={[{ value: '__none', label: 'Unassigned', icon: <Avatar size={14} /> }, ...t.db.team_members.map(m => ({ value: m.id, label: m.display_name, icon: <Avatar member={m} size={14} /> }))]} />
       <FilterPill k="status" label="Status" searchable={false} options={[
-        { value: 'open', label: 'Open', icon: <StatusDot color="#a1a1aa" /> }, { value: 'done', label: 'Done', icon: <StatusDot color="#16a34a" done /> }, { value: 'overdue', label: 'Overdue', icon: <StatusDot color="#dc2626" /> }]} />
+        { value: 'open', label: 'Open', icon: <StatusDot color="#a1a1aa" /> }, { value: 'active', label: 'In progress', icon: <StatusDot color="#f59e0b" /> }, { value: 'done', label: 'Done', icon: <StatusDot color="#16a34a" done /> }, { value: 'overdue', label: 'Overdue', icon: <StatusDot color="#dc2626" /> }]} />
       <FilterPill k="priority" label="Priority" searchable={false} options={PRIORITIES.map(p => ({ value: p, label: PRIORITY_META[p].label, icon: <PriorityIcon p={p} /> }))} />
       <FilterPill k="section" label="Section" options={t.sections.map(s => ({ value: s, label: s }))} />
       <FilterPill k="category" label="Category" options={t.categories.map(s => ({ value: s, label: s }))} />

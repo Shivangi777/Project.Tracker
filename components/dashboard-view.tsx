@@ -113,9 +113,9 @@ export function DashboardView() {
 
       {/* KPIs */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        <Kpi icon={Layers} tone="from-slate-500 to-slate-700" label="Total items" value={s.total} hint={`${t.db.boards.length} board${t.db.boards.length === 1 ? '' : 's'}`} />
+        <Kpi icon={Layers} tone="from-slate-500 to-slate-700" label="Total items" value={s.total} hint={`${t.db.boards.length} board${t.db.boards.length === 1 ? '' : 's'}`} onClick={() => go({})} />
         <Kpi icon={CheckCircle2} tone="from-emerald-400 to-emerald-600" label="Completed" value={s.done} hint={`+${s.doneWeek} this week`} onClick={() => go({ status: 'done' })} />
-        <Kpi icon={Loader} tone="from-sky-400 to-sky-700" label="In progress" value={s.inProg} hint="started, not done" />
+        <Kpi icon={Loader} tone="from-sky-400 to-sky-700" label="In progress" value={s.inProg} hint="started, not done" onClick={() => go({ status: 'active' })} />
         <Kpi icon={Flame} tone="from-orange-400 to-red-500" label="Urgent open" value={s.urgent} hint={`${s.high} high priority`} alert={s.urgent > 0} onClick={() => go({ priority: 'urgent', status: 'open' })} />
         <Kpi icon={AlertTriangle} tone="from-rose-400 to-rose-600" label="Overdue" value={s.overdue.length} hint="past due date" alert={s.overdue.length > 0} onClick={() => go({ status: 'overdue' })} />
         <Kpi icon={UserX} tone="from-violet-400 to-violet-600" label="Unassigned" value={s.unassigned} hint="open, no owner" onClick={() => go({ assignee: '__none', status: 'open' })} />

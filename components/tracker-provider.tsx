@@ -149,6 +149,7 @@ function useTrackerState(me: Member) {
     if (f.status === 'open' && sel.isDone(c)) return false;
     if (f.status === 'done' && !sel.isDone(c)) return false;
     if (f.status === 'overdue' && !sel.isOverdue(c)) return false;
+    if (f.status === 'active') { const col = sel.column(c.column_id); if (!col || col.is_done || sel.columnsOf(col.board_id)[0]?.id === col.id) return false; }
     if (search) {
       const q = search.toLowerCase();
       const hay = [c.title, c.description, c.section, c.category, c.change_notes, (c.labels || []).join(' '), sel.memberName(c.assignee_id)].join(' ').toLowerCase();
