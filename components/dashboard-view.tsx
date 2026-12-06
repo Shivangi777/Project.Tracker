@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useTracker, EMPTY_FILTERS } from './tracker-provider';
 import { Avatar, Ring, Skeleton, PriorityIcon, StatusDot } from './ui';
 import { ActivityItem } from './activity-item';
+import { NetworkBackground } from './network-bg';
 import { PRIORITIES, PRIORITY_META } from '@/lib/constants';
 import { cn, dueInfo, fmtDate, greeting, timeAgo, todayStr } from '@/lib/utils';
 import type { Card } from '@/lib/types';
@@ -72,13 +73,9 @@ export function DashboardView() {
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-2xl bg-navy-950 p-5 text-white shadow-float sm:rounded-3xl sm:p-8">
-        <div className="absolute inset-0 bg-[radial-gradient(700px_300px_at_15%_0%,rgba(21,147,184,0.55),transparent_70%),radial-gradient(500px_300px_at_100%_100%,rgba(124,92,255,0.35),transparent_70%)]" />
-        <svg className="absolute top-0 right-0 hidden h-full w-1/2 opacity-[0.15] sm:block" viewBox="0 0 400 200" preserveAspectRatio="xMaxYMid slice" aria-hidden>
-          {[[40, 40], [120, 20], [200, 70], [300, 30], [360, 110], [260, 150], [150, 140], [80, 180]].map(([x, y], i, a) => (
-            <g key={i}><circle cx={x} cy={y} r="4" fill="#6cc8e3" />{a[i + 1] && <line x1={x} y1={y} x2={a[i + 1][0]} y2={a[i + 1][1]} stroke="#6cc8e3" />}</g>
-          ))}
-        </svg>
+      <section className="relative overflow-hidden rounded-2xl bg-[#0b2135] p-5 text-white shadow-float sm:rounded-3xl sm:p-8">
+        <div className="absolute inset-0 bg-[radial-gradient(800px_380px_at_30%_-20%,#2c6d8c_0%,transparent_65%),radial-gradient(600px_380px_at_100%_120%,#2f5a56_0%,transparent_60%)]" />
+        <NetworkBackground color="140, 205, 215" density={0.8} linkDistance={130} />
         <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center">
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-3">

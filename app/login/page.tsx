@@ -1,39 +1,30 @@
 import Image from 'next/image';
 import type { Metadata } from 'next';
 import { LoginForm } from './login-form';
-import { ShieldCheck } from 'lucide-react';
+import { NetworkBackground } from '@/components/network-bg';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const sp = await searchParams;
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      {/* Brand side */}
-      <section className="relative hidden overflow-hidden bg-navy-900 lg:block">
-        <div className="relative flex h-full flex-col justify-between p-12 xl:p-16">
-          <Image src="/logo-light.png" alt="Global Teams AI" width={220} height={125} priority className="h-20 w-auto self-start object-contain" />
-          <div>
-            <h1 className="text-[40px] leading-tight font-semibold tracking-[-0.02em] text-white">Project Tracker</h1>
-            <p className="mt-2 text-[15px] text-white/50">Global Teams AI</p>
-          </div>
-          <p className="flex items-center gap-2 text-[12.5px] text-white/40"><ShieldCheck className="h-4 w-4" /> Private workspace. Authorised team members only.</p>
-        </div>
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#0b2135] px-4 py-10">
+      {/* backdrop: deep navy → teal, soft vignette, faint dot grid, live network */}
+      <div className="absolute inset-0 bg-[radial-gradient(1100px_700px_at_45%_-10%,#2c6d8c_0%,transparent_60%),radial-gradient(900px_700px_at_100%_100%,#2f5a56_0%,transparent_55%),radial-gradient(900px_700px_at_0%_100%,#081826_0%,transparent_60%)]" />
+      <div className="absolute inset-0 opacity-[0.18] [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1px)] [background-size:28px_28px]" />
+      <NetworkBackground color="140, 205, 215" />
+
+      <section className="relative w-full max-w-[460px] rounded-[28px] bg-white px-7 py-10 shadow-[0_40px_120px_-20px_rgba(2,12,24,0.65)] sm:px-11 sm:py-12">
+        <Image src="/logo.png" alt="Global Teams AI" width={250} height={142} priority className="mx-auto h-[72px] w-auto" />
+        <h1 className="mt-8 text-center font-display text-[30px] leading-tight font-bold tracking-[-0.02em] text-[#0e1b2a]">Project Tracker</h1>
+        <p className="mt-2 text-center text-[15px] text-[#6b7686]">Sign in to continue</p>
+        {sp.error === 'unauthorized' && (
+          <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13.5px] text-red-700">This account isn&apos;t on the tracker team.</div>
+        )}
+        <LoginForm next={sp.next ?? ''} />
       </section>
 
-      {/* Form side */}
-      <section className="flex items-center justify-center bg-white px-6 py-12">
-        <div className="w-full max-w-[340px]">
-          <Image src="/logo.png" alt="Global Teams AI" width={180} height={102} priority className="mb-10 h-14 w-auto lg:hidden" />
-          <h2 className="text-[22px]">Sign in</h2>
-          <p className="mt-1.5 text-[13.5px] text-ink-3">Sign in with the username and password your admin gave you.</p>
-          {sp.error === 'unauthorized' && (
-            <div className="mt-6 rounded-md border border-[#fecaca] bg-[#fef2f2] px-3 py-2.5 text-[13px] text-[#b91c1c]">This account isn&apos;t on the tracker team.</div>
-          )}
-          <LoginForm next={sp.next ?? ''} />
-          <p className="mt-8 text-[12.5px] text-ink-3">Need access or forgot your password? Ask the tracker admin.</p>
-        </div>
-      </section>
+      <p className="relative mt-10 text-[13px] text-white/45">© Global Teams AI</p>
     </main>
   );
 }
