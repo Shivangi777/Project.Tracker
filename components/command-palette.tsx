@@ -57,8 +57,8 @@ export function CommandPalette() {
   if (!open) return null;
   let lastGroup = '';
   return createPortal(
-    <div className="fixed inset-0 z-[150] flex items-start justify-center bg-black/25 p-4 pt-[14vh]" onMouseDown={e => e.target === e.currentTarget && close()}>
-      <div role="dialog" aria-label="Search" className="w-full max-w-[620px] animate-in overflow-hidden rounded-xl bg-white shadow-modal"
+    <div className="fixed inset-0 z-[150] flex items-start justify-center bg-navy-950/35 p-4 pt-[14vh] backdrop-blur-[2px]" onMouseDown={e => e.target === e.currentTarget && close()}>
+      <div role="dialog" aria-label="Search" className="w-full max-w-[620px] animate-in overflow-hidden rounded-2xl bg-white shadow-modal"
         onKeyDown={e => {
           if (e.key === 'Escape') { e.preventDefault(); close(); }
           if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => Math.min(items.length - 1, h + 1)); }
@@ -78,7 +78,7 @@ export function CommandPalette() {
               <div key={it.id}>
                 {header && <div className="px-2.5 pt-2.5 pb-1 text-[11.5px] font-medium text-ink-3">{header}</div>}
                 <button data-i={i} onMouseMove={() => setHi(i)} onClick={it.run}
-                  className={cn('flex h-10 w-full items-center gap-3 rounded-md px-2.5 text-left', hi === i && 'bg-hover')}>
+                  className={cn('flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-left', hi === i && 'bg-brand-50')}>
                   <span className="grid w-4 shrink-0 place-items-center text-ink-3">{it.icon}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] text-ink">{it.label}</span>

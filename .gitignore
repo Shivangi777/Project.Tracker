@@ -10,3 +10,4 @@ next-env.d.ts
 # contain login passwords — never commit
 supabase/create_users.sql
 supabase/setup_all.sql
+supabase/update_members.sql

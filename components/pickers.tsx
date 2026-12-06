@@ -15,9 +15,9 @@ const Trigger = ({ ref, variant, empty, disabled, className, children, onClick, 
   <button ref={ref} type="button" disabled={disabled} aria-label={label} aria-haspopup="listbox"
     onClick={e => { e.stopPropagation(); onClick(); }}
     className={cn('inline-flex min-w-0 items-center gap-1.5 text-left transition-colors disabled:cursor-default',
-      variant === 'field' && 'h-8 w-full rounded-md px-2 text-[13px] hover:bg-hover',
-      variant === 'chip' && 'h-7 rounded-md border border-line-strong bg-white px-2 text-[12.5px] shadow-xs hover:bg-hover',
-      variant === 'cell' && 'h-7 max-w-full rounded-md px-1.5 text-[13px] hover:bg-hover',
+      variant === 'field' && 'h-9 w-full rounded-lg px-2.5 text-[13.5px] hover:bg-hover',
+      variant === 'chip' && 'h-8 rounded-lg border border-line-strong bg-white px-2.5 text-[12.5px] font-medium shadow-xs hover:border-[#c2cbd7] hover:bg-hover',
+      variant === 'cell' && 'h-8 max-w-full rounded-lg px-1.5 text-[13px] hover:bg-hover',
       active && 'bg-hover',
       empty ? 'text-ink-3' : 'text-ink', className)}>
     {children}
@@ -51,17 +51,17 @@ export function OptionList({ options, selected, onPick, searchable = true, place
           <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={placeholder} className="h-9 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink-3" />
         </div>
       )}
-      <div ref={listRef} className="thin-scroll max-h-64 overflow-y-auto p-1" role="listbox" tabIndex={searchable ? -1 : 0} autoFocus={!searchable}>
+      <div ref={listRef} className="thin-scroll max-h-64 overflow-y-auto p-1.5" role="listbox" tabIndex={searchable ? -1 : 0} autoFocus={!searchable}>
         {shown.map((o, i) => {
           const on = selected.includes(o.value);
           return (
             <button key={o.value || '__none'} data-i={i} role="option" aria-selected={on} type="button" onMouseEnter={() => setHi(i)} onClick={() => choose(i)}
-              className={cn('flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-ink', hi === i && 'bg-hover')}>
-              {multi && <span className={cn('grid h-4 w-4 place-items-center rounded-[4px] border', on ? 'border-navy-800 bg-navy-800 text-white' : 'border-[#c4c4cb]')}>{on && <Check className="h-3 w-3" strokeWidth={3} />}</span>}
+              className={cn('flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink', hi === i && 'bg-hover')}>
+              {multi && <span className={cn('grid h-4 w-4 place-items-center rounded-[5px] border', on ? 'border-brand-500 bg-brand-500 text-white' : 'border-[#c2cbd7]')}>{on && <Check className="h-3 w-3" strokeWidth={3} />}</span>}
               {o.icon && <span className="grid w-4 shrink-0 place-items-center">{o.icon}</span>}
               <span className="flex-1 truncate">{o.label}</span>
               {o.hint && <span className="text-[11.5px] text-ink-3">{o.hint}</span>}
-              {!multi && on && <Check className="h-3.5 w-3.5 text-ink-2" />}
+              {!multi && on && <Check className="h-3.5 w-3.5 text-brand-600" />}
             </button>
           );
         })}
@@ -236,8 +236,8 @@ export function Calendar({ value, onPick, min }: { value?: string | null; onPick
             const s = iso(d), inMonth = d.getMonth() === view.getMonth(), sel = s === value, isToday = s === today, before = !!min && s < min;
             return (
               <button key={s} type="button" disabled={before} onClick={() => onPick(s)}
-                className={cn('mx-auto grid h-8 w-8 place-items-center rounded-md text-[12.5px] tabular transition-colors disabled:cursor-not-allowed disabled:opacity-30',
-                  sel ? 'bg-navy-800 font-semibold text-white' : isToday ? 'font-semibold text-brand-600 ring-1 ring-brand-500/40 ring-inset hover:bg-hover' : inMonth ? 'text-ink hover:bg-hover' : 'text-ink-3/60 hover:bg-hover')}>
+                className={cn('mx-auto grid h-8 w-8 place-items-center rounded-lg text-[12.5px] tabular transition-colors disabled:cursor-not-allowed disabled:opacity-30',
+                  sel ? 'bg-navy-800 font-semibold text-white' : isToday ? 'bg-brand-50 font-semibold text-brand-700 hover:bg-brand-100' : inMonth ? 'text-ink hover:bg-hover' : 'text-ink-3/60 hover:bg-hover')}>
                 {d.getDate()}
               </button>
             );

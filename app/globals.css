@@ -5,26 +5,27 @@
   --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* brand — taken from the Global Teams logo */
-  --color-navy-950: #0c1d30;
-  --color-navy-900: #12304f;
-  --color-navy-800: #17375e;
-  --color-navy-700: #1f4a7a;
-  --color-brand-50: #eef6fa;
-  --color-brand-100: #d7ebf3;
+  --color-navy-950: #071a2c;
+  --color-navy-900: #0b2540;
+  --color-navy-800: #0f3a5f;
+  --color-navy-700: #154a75;
+  --color-brand-50: #ebf8fc;
+  --color-brand-100: #cfeef7;
   --color-brand-200: #a3def0;
   --color-brand-300: #6cc8e3;
   --color-brand-400: #34aed1;
-  --color-brand-500: #1689b0;
-  --color-brand-600: #12729a;
+  --color-brand-500: #1593b8;
+  --color-brand-600: #0f7799;
+  --color-brand-700: #0f5f7c;
 
-  --color-canvas: #f7f7f8;
-  --color-line: #e7e7ea;
-  --color-line-strong: #d6d6db;
-  --color-ink: #18181b;
-  --color-ink-2: #52525b;
-  --color-ink-3: #8b8b93;
-  --color-hover: #f3f3f5;
-  --color-selected: #eef3fa;
+  --color-canvas: #f4f7fb;
+  --color-line: #e3e8ef;
+  --color-line-strong: #d3dae4;
+  --color-ink: #0f1d2e;
+  --color-ink-2: #4b5768;
+  --color-ink-3: #8592a3;
+  --color-hover: #f1f4f8;
+  --color-selected: #ebf8fc;
 
   --shadow-soft: 0 1px 2px rgb(15 42 74 / 0.04), 0 2px 8px rgb(15 42 74 / 0.05);
   --shadow-lift: 0 4px 10px rgb(15 42 74 / 0.06), 0 14px 32px rgb(15 42 74 / 0.10);
@@ -42,21 +43,21 @@
 @layer base {
   html { -webkit-font-smoothing: antialiased; font-feature-settings: 'cv11', 'ss01'; }
   body { @apply bg-canvas text-[14px] text-ink font-sans; }
-  h1, h2, h3, h4 { @apply font-semibold tracking-[-0.01em] text-ink; }
+  h1, h2, h3, h4 { @apply font-display font-bold tracking-[-0.01em] text-navy-900; }
   ::selection { background: var(--color-brand-100); }
   :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 1px; border-radius: 4px; }
   button { cursor: pointer; }
 }
 
 @layer components {
-  .surface { @apply rounded-lg border border-line bg-white; }
+  .surface { @apply rounded-2xl border border-line bg-white shadow-soft; }
   .input {
-    @apply h-9 w-full rounded-md border border-line-strong bg-white px-3 text-[14px] text-ink outline-none transition
-      placeholder:text-ink-3 hover:border-[#c4c4cb] focus:border-navy-700 focus:ring-[3px] focus:ring-navy-700/10
+    @apply h-10 w-full rounded-xl border border-line-strong bg-white px-3 text-[14px] text-ink outline-none transition
+      placeholder:text-ink-3 hover:border-[#c2cbd7] focus:border-brand-400 focus:ring-4 focus:ring-brand-100
       disabled:cursor-not-allowed disabled:bg-canvas;
   }
   textarea.input { @apply h-auto py-2 leading-relaxed; }
-  .label { @apply mb-1.5 block text-[12px] font-medium text-ink-2; }
+  .label { @apply mb-1.5 block text-[11px] font-semibold tracking-wider text-ink-3 uppercase; }
   .thin-scroll { scrollbar-width: thin; scrollbar-color: #d4d4d8 transparent; }
   /* used by the dashboard */
   .panel { @apply rounded-2xl border border-slate-200/70 bg-white shadow-soft; }

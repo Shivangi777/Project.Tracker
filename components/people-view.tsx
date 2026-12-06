@@ -36,7 +36,7 @@ export function PeopleView() {
                 </div>
                 <span className="text-[13px] text-ink-2 tabular">{mine.length ? Math.round((done.length / mine.length) * 100) : 0}%</span>
               </div>
-              <div className="mx-4 mt-3 h-1 overflow-hidden rounded-full bg-[#f0f0f2]"><div className="h-full rounded-full bg-[#16a34a]" style={{ width: `${mine.length ? (done.length / mine.length) * 100 : 0}%` }} /></div>
+              <div className="mx-4 mt-3 h-1.5 overflow-hidden rounded-full bg-[#e3e8ef]"><div className="h-full rounded-full" style={{ width: `${mine.length ? (done.length / mine.length) * 100 : 0}%`, background: m?.color ?? "#94a3b8" }} /></div>
               <dl className="mx-4 mt-3 grid grid-cols-4 gap-px overflow-hidden rounded-md border border-line bg-line text-center">
                 {([['Open', open.length], ['Active', active], ['Done', done.length], ['Late', late]] as const).map(([l, v]) => (
                   <div key={l} className="bg-white py-2"><dd className={cn('text-[15px] font-semibold tabular', l === 'Late' && v ? 'text-[#dc2626]' : '')}>{v}</dd><dt className="text-[11.5px] text-ink-3">{l}</dt></div>

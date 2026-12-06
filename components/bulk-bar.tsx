@@ -13,8 +13,8 @@ export function BulkBar() {
   const oneBoard = boards.size === 1 ? [...boards][0] : null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[90] flex justify-center px-4">
-      <div role="toolbar" aria-label="Bulk actions" className="pointer-events-auto flex animate-in flex-wrap items-center gap-1.5 rounded-xl bg-white p-1.5 shadow-pop [&_button[aria-haspopup]]:text-ink-2">
-        <span className="flex h-7 items-center gap-2 rounded-md bg-navy-800 px-2.5 text-[12.5px] font-medium text-white tabular">
+      <div role="toolbar" aria-label="Bulk actions" className="pointer-events-auto flex animate-in flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-white p-2 shadow-lift [&_button[aria-haspopup]]:text-ink-2">
+        <span className="flex h-8 items-center gap-2 rounded-lg bg-navy-900 px-3 text-[12.5px] font-medium text-white tabular">
           {ids.length} selected
           <button aria-label="Clear selection" onClick={t.clearSelection} className="text-white/60 hover:text-white"><X className="h-3.5 w-3.5" /></button>
         </span>

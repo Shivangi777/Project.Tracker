@@ -33,7 +33,7 @@ export function CalendarView() {
       </div>
       <Agenda days={days.filter(d => d.getMonth() === view.getMonth())} byDay={byDay} />
       <div className="surface hidden overflow-hidden md:block">
-        <div className="grid grid-cols-7 border-b border-line bg-[#fbfbfc] text-[12px] text-ink-3">
+        <div className="grid grid-cols-7 border-b border-line bg-[#f6f8fb] text-[11px] font-bold tracking-wider text-ink-3 uppercase">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <div key={d} className="px-2.5 py-2">{d}</div>)}
         </div>
         <div className="grid grid-cols-7">
@@ -43,7 +43,7 @@ export function CalendarView() {
             return (
               <div key={k} className={cn('group relative min-h-[118px] border-line p-1.5', i % 7 !== 6 && 'border-r', i < days.length - 7 && 'border-b', !inMonth && 'bg-[#fbfbfc]')}>
                 <div className="mb-1 flex items-center justify-between px-1">
-                  <span className={cn('grid h-6 min-w-6 place-items-center rounded-full text-[12px] tabular', isToday ? 'bg-navy-800 font-semibold text-white' : inMonth ? 'text-ink-2' : 'text-ink-3/70')}>{d.getDate()}</span>
+                  <span className={cn('grid h-6 min-w-6 place-items-center rounded-full text-[12px] tabular', isToday ? 'bg-navy-900 font-bold text-white' : inMonth ? 'text-ink-2' : 'text-ink-3/70')}>{d.getDate()}</span>
                   <IconButton className="h-6 w-6 opacity-0 group-hover:opacity-100" aria-label={`New card due ${k}`} onClick={() => t.newCard({ due_date: k })}><Plus className="h-3.5 w-3.5" /></IconButton>
                 </div>
                 <div className="space-y-0.5">
@@ -51,7 +51,7 @@ export function CalendarView() {
                     const col = t.column(c.column_id), late = t.isOverdue(c);
                     return (
                       <button key={c.id} onClick={() => t.openCard(c.id)} title={c.title}
-                        className={cn('flex h-6 w-full items-center gap-1.5 rounded px-1.5 text-left text-[12px] hover:bg-hover', late && 'text-[#dc2626]', t.isDone(c) && 'text-ink-3 line-through')}>
+                        className={cn('flex h-6 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-[12px] font-medium hover:bg-hover', late ? 'bg-red-50 text-red-700' : t.isDone(c) ? 'text-ink-3 line-through' : 'bg-brand-50/60 text-ink')}>
                         <StatusDot color={col?.color} done={col?.is_done} size={8} /><span className="min-w-0 flex-1 truncate">{c.title}</span>
                         {c.assignee_id && <Avatar member={t.member(c.assignee_id)} size={14} />}
                       </button>

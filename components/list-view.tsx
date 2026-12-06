@@ -60,12 +60,12 @@ export function ListView() {
 
   if (t.loading) return <Skeleton className="h-[70vh]" />;
   const Th = ({ k, children, className }: { k?: SortKey; children?: React.ReactNode; className?: string }) => (
-    <th className={cn('sticky top-0 z-10 h-9 border-b border-line bg-[#fbfbfc] px-2 text-left text-[12px] font-medium whitespace-nowrap text-ink-3', k && 'cursor-pointer select-none hover:text-ink', className)}
+    <th className={cn('sticky top-0 z-10 h-10 border-b border-line bg-[#f6f8fb] px-2 text-left text-[11px] font-bold tracking-wider whitespace-nowrap text-ink-3 uppercase', k && 'cursor-pointer select-none hover:text-ink', className)}
       onClick={() => k && setSort(s => ({ key: k, dir: s.key === k ? (s.dir === 1 ? -1 : 1) : 1 }))}>
       <span className="inline-flex items-center gap-1">{children}{k && sort.key === k && (sort.dir === 1 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />)}</span>
     </th>
   );
-  const td = 'h-10 border-b border-line px-2';
+  const td = 'h-11 border-b border-line px-2';
 
   return (
     <>
@@ -90,12 +90,12 @@ export function ListView() {
                     {g.rows.map(c => {
                       const done = t.isDone(c), due = dueInfo(c.due_date, done), it = t.checklistOf(c.id), sel = t.selected.has(c.id);
                       return (
-                        <tr key={c.id} className={cn('group', sel ? 'bg-selected' : 'hover:bg-[#fafafb]')}>
+                        <tr key={c.id} className={cn('group', sel ? 'bg-brand-50/70' : 'hover:bg-[#f8fafc]')}>
                           <td className={cn(td, 'pl-4')}><Checkbox label="Select card" checked={sel} onChange={(_, e) => t.toggleSelect(c.id, { range: e.shiftKey, ordered })} /></td>
                           <td className={td}>
                             <button onClick={() => t.openCard(c.id)} className={cn('flex max-w-[520px] items-center gap-2 text-left', done ? 'text-ink-3' : 'text-ink')}>
                               {!done && t.openBlockers(c.id).length > 0 && <Lock className="h-3.5 w-3.5 shrink-0 text-[#b45309]" aria-label="Blocked" />}
-                              <span className="truncate font-medium hover:underline hover:decoration-line-strong hover:underline-offset-2">{c.title}</span>
+                              <span className="truncate font-semibold text-navy-900 hover:text-brand-700">{c.title}</span>
                               {it.length > 0 && <span className="shrink-0 text-[11.5px] text-ink-3 tabular">{it.filter(i => i.done).length}/{it.length}</span>}
                               {c.labels?.slice(0, 2).map(l => <Tag key={l} className="shrink-0">{l}</Tag>)}
                             </button>
@@ -125,8 +125,8 @@ function GroupRows({ name, icon, show, count, collapsed, toggle, children }: { n
   return (
     <>
       {show && (
-        <tr><td colSpan={9} className="h-9 border-b border-line bg-[#f7f7f8] px-4">
-          <button onClick={toggle} className="flex items-center gap-2 text-[13px] font-medium text-ink">
+        <tr><td colSpan={9} className="h-10 border-b border-line bg-white px-4">
+          <button onClick={toggle} className="flex items-center gap-2 text-[13px] font-bold text-navy-900">
             <ChevronRight className={cn('h-3.5 w-3.5 text-ink-3 transition-transform', !collapsed && 'rotate-90')} />{icon}{name}<span className="font-normal text-ink-3 tabular">{count}</span>
           </button>
         </td></tr>

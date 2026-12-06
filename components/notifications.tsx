@@ -45,7 +45,7 @@ export function NotificationBell() {
           {!t.featuresReady && <p className="px-4 py-8 text-center text-[13px] text-ink-3">Notifications need a one-time database update. Run <b>migration_002_notifications_dependencies.sql</b> in Supabase.</p>}
           {t.featuresReady && !list.length && <p className="px-4 py-10 text-center text-[13px] text-ink-3">{tab === 'unread' ? 'You’re all caught up.' : 'No notifications yet. You’ll hear about cards you own or are mentioned on.'}</p>}
           {list.map(n => (
-            <button key={n.id} onClick={() => openNotif(n.id, n.card_id)} className={cn('flex w-full gap-3 border-b border-line px-3 py-2.5 text-left last:border-0 hover:bg-hover', !n.read_at && 'bg-[#f5f8fc]')}>
+            <button key={n.id} onClick={() => openNotif(n.id, n.card_id)} className={cn('flex w-full gap-3 border-b border-line px-3 py-2.5 text-left last:border-0 hover:bg-hover', !n.read_at && 'bg-brand-50/50')}>
               <span className="relative mt-0.5">
                 <Avatar member={t.member(n.actor_id)} size={26} />
                 {n.kind === 'mention' && <AtSign className="absolute -right-1 -bottom-1 h-3.5 w-3.5 rounded-full bg-white p-px text-navy-800" />}
@@ -56,7 +56,7 @@ export function NotificationBell() {
                 <span className="flex items-center gap-2 text-[11.5px] text-ink-3">{KIND_LABEL[n.kind] ?? 'Update'}<span title={fmtDateTime(n.created_at)}>· {timeAgo(n.created_at)}</span></span>
                 <span className={cn('mt-0.5 line-clamp-2 block text-[13px] leading-snug', n.read_at ? 'text-ink-2' : 'text-ink')}>{n.message}</span>
               </span>
-              {!n.read_at && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-navy-700" aria-label="Unread" />}
+              {!n.read_at && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-500" aria-label="Unread" />}
             </button>
           ))}
         </div>

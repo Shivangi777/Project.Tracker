@@ -12,6 +12,7 @@ import { useTracker } from './tracker-provider';
 import { Avatar, Button, Checkbox, EmptyState, IconButton, Menu, PriorityIcon, Skeleton, StatusDot, Tag } from './ui';
 import { FilterBar } from './filter-bar';
 import { cn, dueInfo, positionBetween } from '@/lib/utils';
+import { PRIORITY_META } from '@/lib/constants';
 import type { Card, Column } from '@/lib/types';
 
 export function BoardView() {
@@ -70,7 +71,7 @@ export function BoardView() {
         <div className="thin-scroll -mx-3 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-3 pb-6 sm:-mx-6 sm:snap-none sm:px-6 lg:-mx-8 lg:px-8" style={{ minHeight: 'calc(100vh - 160px)' }}>
           {cols.map(col => <BoardColumn key={col.id} col={col} ids={items[col.id] ?? []} cardById={cardById} ordered={ordered} />)}
           <button onClick={() => t.setDialog({ kind: 'column', boardId: t.boardId! })}
-            className="flex h-9 w-[284px] shrink-0 items-center gap-2 rounded-lg px-3 text-[13px] text-ink-3 transition-colors hover:bg-[#efeff1] hover:text-ink-2">
+            className="flex h-12 w-[296px] shrink-0 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong text-[13px] font-semibold text-ink-3 transition-colors hover:border-brand-300 hover:bg-white hover:text-brand-700">
             <Plus className="h-4 w-4" />Add column
           </button>
         </div>
@@ -92,8 +93,9 @@ function BoardColumn({ col, ids, cardById, ordered }: { col: Column; ids: string
   const idx = cols.findIndex(c => c.id === col.id);
   const selCount = ids.filter(id => t.selected.has(id)).length;
   return (
-    <section className="group/col flex max-h-[calc(100vh-150px)] w-[82vw] max-w-[284px] shrink-0 snap-start flex-col overflow-hidden rounded-lg bg-[#f0f0f2] sm:w-[284px]">
-      <header className="flex h-10 items-center gap-2 px-3">
+    <section className="group/col flex max-h-[calc(100vh-170px)] w-[82vw] max-w-[296px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-[#e9eef4]/70 ring-1 ring-[#dfe5ec] sm:w-[296px]">
+      <div className="h-1" style={{ background: col.color }} />
+      <header className="flex h-11 items-center gap-2 px-3.5">
         {ids.length > 0 && (
           <span className={cn('-ml-0.5 transition-opacity', selCount ? 'opacity-100' : 'opacity-0 group-hover/col:opacity-100')}>
             <Checkbox label={`Select all in ${col.name}`} checked={selCount === ids.length} indeterminate={selCount > 0 && selCount < ids.length}
@@ -101,8 +103,8 @@ function BoardColumn({ col, ids, cardById, ordered }: { col: Column; ids: string
           </span>
         )}
         <StatusDot color={col.color} done={col.is_done} />
-        <h3 className="truncate text-[13px] font-medium">{col.name}</h3>
-        <span className={cn('text-[12px] tabular', over ? 'font-medium text-[#dc2626]' : 'text-ink-3')}>
+        <h3 className="truncate font-sans text-[13.5px] font-bold">{col.name}</h3>
+        <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold tabular', over ? 'bg-red-100 text-red-600' : 'bg-white text-ink-3 shadow-xs')}>
           {ids.length !== all ? `${ids.length}/` : ''}{all}{col.wip_limit ? ` · max ${col.wip_limit}` : ''}
         </span>
         <div className="flex-1" />
@@ -116,12 +118,12 @@ function BoardColumn({ col, ids, cardById, ordered }: { col: Column; ids: string
           { label: 'Delete column', icon: Trash2, danger: true, onClick: () => t.setDialog({ kind: 'deleteColumn', column: col }) },
         ]} />
       </header>
-      <div ref={setNodeRef} className={cn('thin-scroll flex min-h-16 flex-1 flex-col gap-1.5 overflow-y-auto px-1.5 pb-1.5 transition-colors', isOver && 'bg-[#e6e9ee]')}>
+      <div ref={setNodeRef} className={cn('thin-scroll flex min-h-16 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2 transition-colors', isOver && 'bg-brand-50/70')}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           {ids.map(id => cardById.get(id) && <SortableCard key={id} card={cardById.get(id)!} ordered={ordered} />)}
         </SortableContext>
         {adding ? <QuickAdd col={col} onDone={() => setAdding(false)} /> : (
-          <button onClick={() => setAdding(true)} className="flex h-8 shrink-0 items-center gap-2 rounded-md px-2 text-[13px] text-ink-3 opacity-0 transition hover:bg-[#e6e6e9] hover:text-ink-2 group-hover/col:opacity-100 focus:opacity-100 max-sm:opacity-100">
+          <button onClick={() => setAdding(true)} className="flex h-9 shrink-0 items-center gap-2 rounded-xl px-2.5 text-[13px] font-medium text-ink-3 transition hover:bg-white hover:text-navy-900 hover:shadow-xs">
             <Plus className="h-3.5 w-3.5" />Add card
           </button>
         )}
@@ -141,7 +143,7 @@ function QuickAdd({ col, onDone }: { col: Column; onDone: () => void }) {
     ref.current?.focus();
   };
   return (
-    <div className="rounded-md border border-line-strong bg-white p-2 shadow-xs">
+    <div className="rounded-xl border border-brand-300 bg-white p-2 shadow-soft ring-4 ring-brand-100">
       <textarea ref={ref} autoFocus rows={2} value={v} maxLength={300} placeholder="Card title" onChange={e => setV(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(); } if (e.key === 'Escape') { e.preventDefault(); onDone(); } }}
         onBlur={() => { if (!v.trim()) onDone(); }}
@@ -180,31 +182,32 @@ export function CardTile({ card, overlay, ordered }: { card: Card; overlay?: boo
   };
   return (
     <article onClick={onClick} onKeyDown={e => e.key === 'Enter' && t.openCard(card.id)} tabIndex={0} aria-selected={selected}
-      className={cn('group relative cursor-pointer rounded-md border bg-white px-3 pt-2.5 pb-2 transition-[border-color,box-shadow]',
-        selected ? 'border-navy-700 ring-1 ring-navy-700' : 'border-line shadow-xs hover:border-line-strong',
-        overlay && 'cursor-grabbing shadow-pop')}>
+      className={cn('group relative cursor-pointer overflow-hidden rounded-xl border bg-white px-3.5 pt-3 pb-2.5 transition-[border-color,box-shadow]',
+        selected ? 'border-brand-500 ring-2 ring-brand-200' : 'border-line shadow-soft hover:border-line-strong hover:shadow-lift',
+        overlay && 'cursor-grabbing rotate-1 shadow-lift')}>
+      <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: PRIORITY_META[card.priority].color, opacity: card.priority === 'low' ? 0.45 : 0.9 }} />
       <span className={cn('absolute top-2.5 right-2.5 transition-opacity', selected || selecting ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 max-sm:opacity-40')}>
         <Checkbox label="Select card" checked={selected} onChange={(_, e) => t.toggleSelect(card.id, { range: e.shiftKey, ordered })} />
       </span>
-      <h4 className={cn('pr-6 text-[13.5px] leading-[1.4] font-medium', done ? 'text-ink-3' : 'text-ink')}>{card.title}</h4>
+      <h4 className={cn('pr-6 font-sans text-[13.5px] leading-[1.4] font-semibold', done ? 'text-ink-3 line-through decoration-ink-3/40' : 'text-navy-900')}>{card.title}</h4>
       {(card.section || card.labels?.length > 0) && (
         <div className="mt-1.5 flex flex-wrap gap-1">
-          {card.section && <Tag>{card.section}</Tag>}
+          {card.section && <Tag className="bg-brand-50 text-brand-700">{card.section}</Tag>}
           {card.labels?.slice(0, 3).map(l => <Tag key={l} className="gap-1"><span className="h-1.5 w-1.5 rounded-full bg-ink-3" />{l}</Tag>)}
         </div>
       )}
-      <div className="mt-2 flex h-5 items-center gap-2.5 text-[12px] text-ink-3">
+      <div className="mt-2.5 flex h-6 items-center gap-2.5 text-[11.5px] font-medium text-ink-3">
         <span title={card.priority}><PriorityIcon p={card.priority} size={13} /></span>
         {blocked > 0 && <span className="inline-flex items-center gap-1 font-medium text-[#b45309]" title={`Blocked by ${blocked} unfinished card${blocked > 1 ? 's' : ''}`}><Lock className="h-3 w-3" />Blocked</span>}
         {due && (
-          <span className={cn('inline-flex items-center gap-1', due.tone === 'bad' && 'font-medium text-[#dc2626]', due.tone === 'warn' && 'text-[#b45309]')}>
+          <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5', due.tone === 'bad' ? 'bg-red-50 text-red-600' : due.tone === 'warn' ? 'bg-amber-50 text-amber-700' : due.tone === 'soon' ? 'bg-sky-50 text-sky-700' : '')}>
             <CalendarDays className="h-3 w-3" />{due.label}
           </span>
         )}
         {items.length > 0 && <span className={cn('inline-flex items-center gap-1 tabular', itemsDone === items.length && 'text-[#15803d]')}><ListChecks className="h-3 w-3" />{itemsDone}/{items.length}</span>}
         {comments > 0 && <span className="inline-flex items-center gap-1"><MessageSquare className="h-3 w-3" />{comments}</span>}
         <span className="flex-1" />
-        {card.assignee_id && <Avatar member={t.member(card.assignee_id)} size={18} />}
+        <Avatar member={t.member(card.assignee_id)} size={22} />
       </div>
     </article>
   );

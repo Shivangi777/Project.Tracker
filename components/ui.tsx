@@ -24,16 +24,12 @@ export function Avatar({ member, size = 22, className }: { member?: Member | nul
 
 /* ---------------- Priority ---------------- */
 export function PriorityIcon({ p, size = 14 }: { p: Priority; size?: number }) {
-  const color = PRIORITY_META[p].color;
-  if (p === 'urgent') return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden><rect x="1" y="1" width="14" height="14" rx="3.5" fill={color} /><rect x="7.1" y="4" width="1.8" height="5" rx=".9" fill="#fff" /><circle cx="8" cy="11.4" r="1" fill="#fff" /></svg>
-  );
-  const n = { high: 3, medium: 2, low: 1 }[p];
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden>
-      {[0, 1, 2].map(i => <rect key={i} x={2 + i * 4.5} y={10 - i * 3.5} width="3" height={4 + i * 3.5} rx="1" fill={i < n ? '#52525b' : '#d4d4d8'} />)}
-    </svg>
-  );
+  const c = PRIORITY_META[p].color;
+  const common = { width: size, height: size, viewBox: '0 0 16 16', 'aria-hidden': true } as const;
+  if (p === 'urgent') return <svg {...common}><rect x="1" y="1" width="14" height="14" rx="3.5" fill={c} /><rect x="7.1" y="3.8" width="1.8" height="5.2" rx=".9" fill="#fff" /><circle cx="8" cy="11.5" r="1.05" fill="#fff" /></svg>;
+  if (p === 'high') return <svg {...common} fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5 8 4l4.5 4.5" /><path d="M3.5 13 8 8.5l4.5 4.5" /></svg>;
+  if (p === 'medium') return <svg {...common} fill="none" stroke={c} strokeWidth="2.4" strokeLinecap="round"><path d="M3.5 6h9" /><path d="M3.5 10.5h9" /></svg>;
+  return <svg {...common} fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 6 8 10.5 12.5 6" /></svg>;
 }
 export function PriorityLabel({ p }: { p: Priority }) {
   return <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-2"><PriorityIcon p={p} />{PRIORITY_META[p].label}</span>;
@@ -49,11 +45,17 @@ export function StatusDot({ color, done, size = 10 }: { color?: string; done?: b
 }
 
 export function Tag({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <span className={cn('inline-flex h-5 items-center rounded border border-line bg-white px-1.5 text-[11.5px] font-medium whitespace-nowrap text-ink-2', className)}>{children}</span>;
+  return <span className={cn('inline-flex h-5 items-center rounded-md bg-[#eef2f6] px-1.5 text-[11px] font-semibold whitespace-nowrap text-ink-2', className)}>{children}</span>;
 }
 /** kept for older imports */
 export const Chip = ({ children }: { children: React.ReactNode; color?: string; className?: string }) => <Tag>{children}</Tag>;
 
+/** "⌘" on Mac, "Ctrl" everywhere else (Windows / Linux / Android). */
+export function modKey() {
+  if (typeof navigator === 'undefined') return 'Ctrl';
+  const p = ((navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
+  return /mac|iphone|ipad|ipod/.test(p) ? '⌘' : 'Ctrl';
+}
 export function Kbd({ children }: { children: React.ReactNode }) {
   return <kbd className="inline-grid h-[18px] min-w-[18px] place-items-center rounded border border-line bg-white px-1 font-sans text-[10.5px] font-medium text-ink-3">{children}</kbd>;
 }
@@ -63,9 +65,9 @@ type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'pri
 export function Button({ variant = 'secondary', size = 'md', className, type = 'button', ...p }: BtnProps) {
   return (
     <button type={type} {...p} className={cn(
-      'inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50',
-      size === 'sm' ? 'h-7 px-2.5 text-[12.5px]' : 'h-8 px-3 text-[13px]',
-      variant === 'primary' && 'bg-navy-800 text-white hover:bg-navy-900',
+      'inline-flex items-center justify-center gap-1.5 rounded-xl font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50',
+      size === 'sm' ? 'h-8 px-3 text-[12.5px]' : 'h-10 px-4 text-[13.5px]',
+      variant === 'primary' && 'bg-navy-800 text-white shadow-[0_1px_2px_rgb(7_26_44/0.2)] hover:bg-navy-900',
       variant === 'secondary' && 'border border-line-strong bg-white text-ink shadow-xs hover:bg-hover',
       variant === 'ghost' && 'text-ink-2 hover:bg-hover hover:text-ink',
       variant === 'danger' && 'bg-[#dc2626] text-white hover:bg-[#b91c1c]',
@@ -73,7 +75,7 @@ export function Button({ variant = 'secondary', size = 'md', className, type = '
   );
 }
 export function IconButton({ className, type = 'button', ...p }: React.ComponentProps<'button'>) {
-  return <button type={type} {...p} className={cn('inline-grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink-3 transition-colors hover:bg-hover hover:text-ink', className)} />;
+  return <button type={type} {...p} className={cn('inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-3 transition-colors hover:bg-hover hover:text-ink', className)} />;
 }
 
 /* ---------------- Checkbox ---------------- */
@@ -81,8 +83,8 @@ export function Checkbox({ checked, indeterminate, onChange, className, label }:
   return (
     <button type="button" role="checkbox" aria-checked={indeterminate ? 'mixed' : checked} aria-label={label}
       onClick={e => { e.stopPropagation(); onChange(!checked, e); }}
-      className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border transition-colors',
-        checked || indeterminate ? 'border-navy-800 bg-navy-800 text-white' : 'border-[#c4c4cb] bg-white hover:border-ink-3', className)}>
+      className={cn('grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border transition-colors',
+        checked || indeterminate ? 'border-brand-500 bg-brand-500 text-white' : 'border-[#c4c4cb] bg-white hover:border-ink-3', className)}>
       {indeterminate ? <Minus className="h-3 w-3" strokeWidth={3} /> : checked ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
     </button>
   );
@@ -125,7 +127,7 @@ export function Popover({ anchor, open, onClose, children, width = 240, align = 
   return createPortal(
     <div ref={ref} onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}
       style={{ left: pos?.x ?? -9999, top: pos?.y ?? -9999, width: pos?.w }}
-      className={cn('fixed z-[300] animate-in rounded-lg bg-white shadow-pop', className)}>
+      className={cn('fixed z-[300] animate-in rounded-xl bg-white shadow-pop', className)}>
       {children}
     </div>, document.body);
 }
@@ -166,23 +168,23 @@ function useEscape(onClose: () => void) {
 export function Modal({ title, subtitle, onClose, children, footer, width = 460, bare }: { title?: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; width?: number; bare?: boolean }) {
   useEscape(onClose);
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-black/25 p-4 pt-[12vh]" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} style={{ maxWidth: width }} className="w-full animate-in rounded-xl bg-white shadow-modal">
+    <div className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-navy-950/35 p-4 pt-[10vh] backdrop-blur-[2px]" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} style={{ maxWidth: width }} className="w-full animate-in rounded-2xl bg-white shadow-modal">
         {!bare && title && (
-          <div className="flex items-start gap-3 px-5 pt-4 pb-1">
-            <div className="flex-1"><h2 className="text-[15px]">{title}</h2>{subtitle && <p className="mt-0.5 text-[13px] text-ink-3">{subtitle}</p>}</div>
+          <div className="flex items-start gap-3 px-6 pt-5 pb-1">
+            <div className="flex-1"><h2 className="text-[17px]">{title}</h2>{subtitle && <p className="mt-0.5 text-[13px] text-ink-3">{subtitle}</p>}</div>
             <IconButton onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></IconButton>
           </div>
         )}
-        <div className={bare ? '' : 'px-5 py-4'}>{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        <div className={bare ? '' : 'px-6 py-4'}>{children}</div>
+        {footer && <div className="flex justify-end gap-2 rounded-b-2xl border-t border-line bg-[#f8fafc] px-6 py-3.5">{footer}</div>}
       </div>
     </div>, document.body);
 }
 export function Sheet({ onClose, children, width = 720 }: { onClose: () => void; children: React.ReactNode; width?: number }) {
   useEscape(onClose);
   return createPortal(
-    <div className="fixed inset-0 z-[110] flex justify-end bg-black/15" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-[110] flex justify-end bg-navy-950/25" onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <aside role="dialog" aria-modal="true" style={{ maxWidth: width }} className="flex h-full w-full animate-slide flex-col border-l border-line bg-white shadow-modal">{children}</aside>
     </div>, document.body);
 }

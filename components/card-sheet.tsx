@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Copy, Link2, Lock, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTracker } from './tracker-provider';
-import { Avatar, Checkbox, IconButton, Menu, Popover, Sheet, Button, StatusDot } from './ui';
+import { Avatar, Checkbox, IconButton, Menu, Popover, Sheet, Button, StatusDot, modKey } from './ui';
 import { OptionList, AssigneePicker, CategoryPicker, ChangeTypePicker, DatePicker, LabelsPicker, PriorityPicker, SectionPicker, StatusPicker } from './pickers';
 import { cn, dueInfo, fmtDateTime, safeUrl, timeAgo } from '@/lib/utils';
 import type { Card } from '@/lib/types';
@@ -98,7 +98,8 @@ export function CardSheet() {
 
   return (
     <Sheet onClose={t.closeCard} width={880}>
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
+      <div className="h-1 shrink-0" style={{ background: t.column(card.column_id)?.color ?? '#94a3b8' }} />
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4 sm:px-5">
         <span className="truncate text-[13px] text-ink-3">{board?.name}</span>
         <span className="text-ink-3">/</span>
         <span className="truncate text-[13px] text-ink-2">{card.section || 'Card'}</span>
@@ -142,7 +143,7 @@ export function CardSheet() {
           )}
         </div>
 
-        <aside className="thin-scroll order-1 border-b border-line bg-[#fbfbfc] px-3 py-4 md:order-2 md:min-h-0 md:overflow-y-auto md:border-b-0 md:border-l">
+        <aside className="thin-scroll order-1 border-b border-line bg-[#f8fafc] px-3 py-4 md:order-2 md:min-h-0 md:overflow-y-auto md:border-b-0 md:border-l">
           <PropertiesPanel card={card} onChange={update} />
           <div className="mt-4 space-y-2 border-t border-line px-2 pt-4 text-[12px] text-ink-3">
             <MetaLine label="Created" id={card.created_by} when={card.created_at} />
@@ -176,7 +177,7 @@ function TitleInput({ value, onSave }: { value: string; onSave: (v: string) => v
     <textarea ref={ref} rows={1} value={v} onChange={e => setV(e.target.value.replace(/\n/g, ''))} maxLength={300} aria-label="Card title"
       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); ref.current?.blur(); } }}
       onBlur={() => { const x = v.trim(); if (!x) setV(value); else if (x !== value) onSave(x); }}
-      className="-mx-2 w-[calc(100%+16px)] resize-none rounded-md bg-transparent px-2 py-1 text-[22px] leading-snug font-semibold tracking-[-0.015em] text-ink outline-none hover:bg-hover/60 focus:bg-white focus:ring-1 focus:ring-line-strong" />
+      className="-mx-2 w-[calc(100%+16px)] resize-none rounded-lg bg-transparent px-2 py-1 font-display text-[22px] leading-snug font-bold tracking-[-0.015em] text-navy-900 outline-none hover:bg-hover focus:bg-white focus:ring-4 focus:ring-brand-100" />
   );
 }
 
@@ -192,7 +193,7 @@ function Checklist({ cardId }: { cardId: string }) {
   return (
     <>
       <Heading right={items.length ? <span className="text-[12px] text-ink-3 tabular">{done} of {items.length}</span> : null}>Checklist</Heading>
-      {items.length > 0 && <div className="mb-2 h-1 overflow-hidden rounded-full bg-[#ececef]"><div className="h-full rounded-full bg-[#16a34a] transition-all" style={{ width: `${(done / items.length) * 100}%` }} /></div>}
+      {items.length > 0 && <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-[#e3e8ef]"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(done / items.length) * 100}%` }} /></div>}
       <div>
         {items.map(i => (
           <div key={i.id} className="group -mx-2 flex min-h-8 items-center gap-2.5 rounded-md px-2 hover:bg-hover/70">
@@ -264,11 +265,11 @@ function Comments({ cardId }: { cardId: string }) {
           );
         })}
       </div>
-      <div className={cn('rounded-lg border border-line-strong bg-white transition focus-within:border-navy-700 focus-within:ring-[3px] focus-within:ring-navy-700/10', list.length && 'mt-6')}>
+      <div className={cn('rounded-xl border border-line-strong bg-white transition focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-100', list.length && 'mt-6')}>
         <MentionTextarea value={body} onChange={setBody} onSubmit={post} rows={2} placeholder="Leave a comment… type @ to mention someone"
           className="block w-full resize-none rounded-lg bg-transparent px-3 pt-2.5 text-[13.5px] outline-none placeholder:text-ink-3" />
         <div className="flex items-center justify-end gap-2 px-2 pb-2">
-          <span className="mr-auto pl-1 text-[11.5px] text-ink-3">@ to mention</span><span className="text-[11.5px] text-ink-3">⌘ Enter</span>
+          <span className="mr-auto pl-1 text-[11.5px] text-ink-3">@ to mention</span><span className="hidden text-[11.5px] text-ink-3 sm:inline">{modKey()} + Enter</span>
           <Button size="sm" variant="primary" disabled={!body.trim()} onClick={post}>Comment</Button>
         </div>
       </div>
