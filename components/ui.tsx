@@ -25,11 +25,19 @@ export function Avatar({ member, size = 22, className }: { member?: Member | nul
 /* ---------------- Priority ---------------- */
 export function PriorityIcon({ p, size = 14 }: { p: Priority; size?: number }) {
   const c = PRIORITY_META[p].color;
-  const common = { width: size, height: size, viewBox: '0 0 16 16', 'aria-hidden': true } as const;
-  if (p === 'urgent') return <svg {...common}><rect x="1" y="1" width="14" height="14" rx="3.5" fill={c} /><rect x="7.1" y="3.8" width="1.8" height="5.2" rx=".9" fill="#fff" /><circle cx="8" cy="11.5" r="1.05" fill="#fff" /></svg>;
-  if (p === 'high') return <svg {...common} fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5 8 4l4.5 4.5" /><path d="M3.5 13 8 8.5l4.5 4.5" /></svg>;
-  if (p === 'medium') return <svg {...common} fill="none" stroke={c} strokeWidth="2.4" strokeLinecap="round"><path d="M3.5 6h9" /><path d="M3.5 10.5h9" /></svg>;
-  return <svg {...common} fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 6 8 10.5 12.5 6" /></svg>;
+  if (p === 'urgent') return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden><rect x="1" y="1" width="14" height="14" rx="3.5" fill={c} /><rect x="7.1" y="3.8" width="1.8" height="5.2" rx=".9" fill="#fff" /><circle cx="8" cy="11.5" r="1.05" fill="#fff" /></svg>
+  );
+  const filled = { low: 1, medium: 2, high: 3 }[p];
+  // three rising bars: filled ones show the level, the rest are outlines
+  const bars = [{ x: 1.5, h: 5 }, { x: 6.25, h: 8.5 }, { x: 11, h: 12.5 }];
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden>
+      {bars.map((bar, i) => i < filled
+        ? <rect key={i} x={bar.x} y={14.5 - bar.h} width="3.5" height={bar.h} rx=".6" fill={c} />
+        : <rect key={i} x={bar.x + 0.6} y={14.5 - bar.h + 0.6} width="2.3" height={bar.h - 1.2} rx=".4" fill="none" stroke={c} strokeWidth="1.2" />)}
+    </svg>
+  );
 }
 export function PriorityLabel({ p }: { p: Priority }) {
   return <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-2"><PriorityIcon p={p} />{PRIORITY_META[p].label}</span>;

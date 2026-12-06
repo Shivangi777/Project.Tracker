@@ -66,7 +66,7 @@ export function DashboardView() {
 
   if (t.loading) return <div className="grid gap-5"><Skeleton className="h-52" /><div className="grid grid-cols-2 gap-5 lg:grid-cols-4">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-32" />)}</div><Skeleton className="h-80" /></div>;
   const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
-  const go = (f: Partial<typeof EMPTY_FILTERS>) => { t.setFilters({ ...EMPTY_FILTERS, ...f }); router.push('/list'); };
+  const go = (f: Partial<typeof EMPTY_FILTERS>) => t.goWithFilters(f, () => router.push('/list'));
   const acts = t.db.activity_log.filter(a => scope === 'all' || a.board_id === t.boardId || !a.board_id).slice(0, 40);
 
   return (

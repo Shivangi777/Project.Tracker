@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Activity, CalendarDays, ChevronDown, ChevronsUpDown, Columns3, Keyboard, KanbanSquare, LayoutDashboard, LogOut, Menu as MenuIcon, Pencil, Plus, Rows3, Search, Trash2, Users, X, Layout, Rocket, Folder } from 'lucide-react';
 import { useTracker } from './tracker-provider';
 import { Avatar, Button, IconButton, Kbd, Menu, Modal, modKey } from './ui';
@@ -37,6 +37,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [help, setHelp] = useState(false);
   useEffect(() => setMobileOpen(false), [path]);
   useEffect(() => { t.clearSelection(); }, [path, t.boardId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // fresh filters on every page, unless we arrived from a dashboard drill-down
+  const firstPath = useRef(true);
+  useEffect(() => { if (firstPath.current) { firstPath.current = false; return; } t.onPageChange(); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // global keyboard shortcuts
   useEffect(() => {
@@ -107,7 +110,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Avatar member={t.me} size={34} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px] font-semibold text-navy-900">{t.me.display_name}</span>
-                <span className="flex items-center gap-1.5 text-[11.5px] text-ink-3"><span className={cn('h-1.5 w-1.5 rounded-full', t.live ? 'bg-emerald-500' : 'bg-slate-300')} />{t.me.title || (t.live ? 'Live sync on' : 'Connecting…')}</span>
+                <span className="block truncate text-[11.5px] text-ink-3">{t.me.title || (t.me.role === 'admin' ? 'Admin' : 'Team member')}</span>
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-ink-3" />
             </button>

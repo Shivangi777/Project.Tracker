@@ -34,6 +34,8 @@ function useTrackerState(me: Member) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [paletteOpen, setPaletteOpen] = useState(false);
   const lastSelected = useRef<string | null>(null);
+  /** set when we navigate *with* filters on purpose (e.g. clicking a dashboard tile) */
+  const keepFilters = useRef(false);
 
   /* ------------ load ------------ */
   const seenNotif = useRef<number | null>(null);
@@ -76,7 +78,6 @@ function useTrackerState(me: Member) {
     try {
       const saved = JSON.parse(localStorage.getItem('gt-tracker-ui') || '{}');
       if (saved.boardId) setBoardIdState(saved.boardId);
-      if (saved.filters) setFiltersState({ ...EMPTY_FILTERS, ...saved.filters });
     } catch {}
     const params = new URLSearchParams(location.search);
     const c = params.get('card');
@@ -102,8 +103,8 @@ function useTrackerState(me: Member) {
   }, [db.cards]);
 
   useEffect(() => {
-    try { localStorage.setItem('gt-tracker-ui', JSON.stringify({ boardId, filters })); } catch {}
-  }, [boardId, filters]);
+    try { localStorage.setItem('gt-tracker-ui', JSON.stringify({ boardId })); } catch {}
+  }, [boardId]);
 
   /* ------------ selectors ------------ */
   const sel = useMemo(() => {
@@ -316,6 +317,13 @@ function useTrackerState(me: Member) {
     creating, newCard: (defaults: Partial<Card> = {}) => { setOpenCardId(null); setCreating(defaults); }, closeCreate: () => setCreating(null),
     dialog, setDialog,
     paletteOpen, setPaletteOpen,
+    /** apply filters and open a page, keeping those filters (used by dashboard drill-downs) */
+    goWithFilters: (f: Partial<Filters>, navigate: () => void) => { keepFilters.current = true; setFiltersState({ ...EMPTY_FILTERS, ...f }); setSearch(''); navigate(); },
+    /** called on every page change: clears filters unless a drill-down asked to keep them */
+    onPageChange: () => {
+      if (keepFilters.current) { keepFilters.current = false; return; }
+      setFiltersState(EMPTY_FILTERS); setSearch('');
+    },
     selected,
     /** toggle one card; shift+click selects the range in `ordered` */
     toggleSelect: (id: string, opts: { range?: boolean; ordered?: string[] } = {}) => {

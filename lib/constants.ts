@@ -2,10 +2,10 @@ import type { ChangeType, Priority } from './types';
 
 export const PRIORITIES: Priority[] = ['urgent', 'high', 'medium', 'low'];
 export const PRIORITY_META: Record<Priority, { label: string; color: string; bg: string; text: string }> = {
-  urgent: { label: 'Urgent', color: '#dc2626', bg: 'bg-red-50', text: 'text-red-700' },
-  high:   { label: 'High',   color: '#ea580c', bg: 'bg-orange-50', text: 'text-orange-700' },
-  medium: { label: 'Medium', color: '#d19a00', bg: 'bg-amber-50', text: 'text-amber-700' },
-  low:    { label: 'Low',    color: '#3b82f6', bg: 'bg-blue-50', text: 'text-blue-700' },
+  urgent: { label: 'Urgent', color: '#c81e1e', bg: 'bg-red-50', text: 'text-red-800' },
+  high:   { label: 'High',   color: '#e8483a', bg: 'bg-red-50', text: 'text-red-700' },
+  medium: { label: 'Medium', color: '#eab308', bg: 'bg-yellow-50', text: 'text-yellow-700' },
+  low:    { label: 'Low',    color: '#84cc16', bg: 'bg-lime-50', text: 'text-lime-700' },
 };
 export const CHANGE_TYPES: Record<ChangeType, string> = {
   port: 'Port as-is', redesign: 'Redesign', new: 'New on v2', fix: 'Fix (bug on old)', remove: 'Remove', verify: 'Verify on v2',
