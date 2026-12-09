@@ -13,6 +13,7 @@ import { Dialogs } from './dialogs';
 import { CommandPalette } from './command-palette';
 import { BulkBar } from './bulk-bar';
 import { NotificationBell } from './notifications';
+import { THEME_ICONS, ThemeButton, useTheme } from './theme';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, key: 'd' },
@@ -31,6 +32,7 @@ const typing = (e: KeyboardEvent) => {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const t = useTracker();
+  const theme = useTheme();
   const path = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -65,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className={cn('fixed inset-y-0 left-0 z-50 flex w-[256px] flex-col border-r border-line bg-white/95 backdrop-blur-xl transition-transform lg:translate-x-0',
         mobileOpen ? 'translate-x-0 shadow-modal' : '-translate-x-full')}>
         <div className="flex h-[72px] items-center justify-between px-5">
-          <Link href="/dashboard" className="flex items-center"><Image src="/logo.png" alt="Global Teams AI" width={150} height={85} priority className="h-11 w-auto" /></Link>
+          <Link href="/dashboard" className="flex items-center"><Image src="/logo.png" alt="Global Teams AI" width={150} height={85} priority className="h-11 w-auto dark:hidden" /><Image src="/logo-light.png" alt="Global Teams AI" width={150} height={85} priority className="hidden h-11 w-auto dark:block" /></Link>
           <IconButton className="lg:hidden" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X className="h-4 w-4" /></IconButton>
         </div>
 
@@ -117,6 +119,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )} items={[
             { label: 'Keyboard shortcuts', icon: Keyboard, hint: 'Shift + /', onClick: () => setHelp(true) },
             { divider: true, label: '' },
+            ...(['light', 'dark', 'system'] as const).map(m => ({ label: m === 'system' ? 'Match my device' : m === 'dark' ? 'Dark mode' : 'Light mode', icon: THEME_ICONS[m], hint: theme.pref === m ? '✓' : undefined, onClick: () => theme.set(m) })),
+            { divider: true, label: '' },
             { label: 'Sign out', icon: LogOut, onClick: () => { const f = document.getElementById('signout-form') as HTMLFormElement | null; f?.requestSubmit(); } },
           ]} />
           <form id="signout-form" action="/auth/signout" method="post" className="hidden" />
@@ -125,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/20 lg:hidden" onClick={() => setMobileOpen(false)} />}
 
       <div className="lg:pl-[256px]">
-        <Topbar onMenu={() => setMobileOpen(true)} />
+        <Topbar onMenu={() => setMobileOpen(true)} theme={theme} />
         <main className="px-3 pt-4 pb-24 sm:px-6 sm:pt-6 lg:px-8">
           {t.error ? (
             <div className="surface mx-auto mt-10 max-w-md p-8 text-center">
@@ -147,7 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Topbar({ onMenu }: { onMenu: () => void }) {
+function Topbar({ onMenu, theme }: { onMenu: () => void; theme: ReturnType<typeof useTheme> }) {
   const t = useTracker();
   const path = usePathname();
   const page = NAV.find(n => path.startsWith(n.href))?.label ?? '';
@@ -185,6 +189,7 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
           <Search className="h-4 w-4" /><span className="flex-1 text-left">Search cards…</span><Kbd>{modKey()} K</Kbd>
         </button>
         <IconButton className="md:hidden" onClick={() => t.setPaletteOpen(true)} aria-label="Search"><Search className="h-4 w-4" /></IconButton>
+        <ThemeButton theme={theme} />
         <NotificationBell />
         <Button variant="primary" onClick={() => t.newCard({})} disabled={!b} aria-label="New card"><Plus className="h-4 w-4" /><span className="hidden sm:inline">New card</span></Button>
       </div>

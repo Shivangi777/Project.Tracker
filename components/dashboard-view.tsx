@@ -84,7 +84,7 @@ export function DashboardView() {
                 ))}
               </div>
             </div>
-            <h1 className="mt-3 font-display text-2xl font-bold text-white sm:text-4xl">{scope === 'all' ? 'Whole migration' : t.board?.name}</h1>
+            <h1 className="mt-3 font-display text-2xl font-bold text-white sm:text-4xl">{scope === 'all' ? 'All boards' : t.board?.name}</h1>
             <p className="mt-2 max-w-xl text-slate-300">
               {s.done} of {s.total} items shipped · {s.inProg} in flight · {s.open - s.inProg} not started
               {s.overdue.length > 0 && <> · <span className="font-semibold text-red-300">{s.overdue.length} overdue</span></>}
@@ -129,12 +129,12 @@ export function DashboardView() {
                   <linearGradient id="gDone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={DONE} stopOpacity={0.35} /><stop offset="100%" stopColor={DONE} stopOpacity={0} /></linearGradient>
                   <linearGradient id="gScope" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0f3a5f" stopOpacity={0.12} /><stop offset="100%" stopColor="#0f3a5f" stopOpacity={0} /></linearGradient>
                 </defs>
-                <CartesianGrid stroke="#eef2f7" vertical={false} />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#94a3b8' }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} />
-                <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} tickLine={false} axisLine={false} allowDecimals={false} />
-                <Tooltip content={<ChartTip />} cursor={{ stroke: '#cbd5e1', strokeDasharray: 4 }} />
-                <Area type="monotone" dataKey="Scope" stroke="#0f3a5f" strokeWidth={2} fill="url(#gScope)" dot={false} />
-                <Area type="monotone" dataKey="Done" stroke={DONE} strokeWidth={2.5} fill="url(#gDone)" dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff' }} />
+                <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: 'var(--chart-axis)' }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--chart-axis)' }} tickLine={false} axisLine={false} allowDecimals={false} />
+                <Tooltip content={<ChartTip />} cursor={{ stroke: 'var(--chart-cursor)', strokeDasharray: 4 }} />
+                <Area type="monotone" dataKey="Scope" stroke="var(--chart-scope)" strokeWidth={2} fill="url(#gScope)" dot={false} />
+                <Area type="monotone" dataKey="Done" stroke={DONE} strokeWidth={2.5} fill="url(#gDone)" dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--chart-ring)' }} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -146,7 +146,7 @@ export function DashboardView() {
           <div className="relative mt-2 h-52">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={s.status.filter(x => x.value)} dataKey="value" nameKey="name" innerRadius={62} outerRadius={88} paddingAngle={2} stroke="#fff" strokeWidth={2} cornerRadius={4}>
+                <Pie data={s.status.filter(x => x.value)} dataKey="value" nameKey="name" innerRadius={62} outerRadius={88} paddingAngle={2} stroke="var(--chart-ring)" strokeWidth={2} cornerRadius={4}>
                   {s.status.filter(x => x.value).map(x => <Cell key={x.name} fill={x.color} />)}
                 </Pie>
                 <Tooltip content={<ChartTip />} />
