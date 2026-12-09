@@ -31,6 +31,9 @@ function useTrackerState(me: Member) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [live, setLive] = useState(false);
   const [featuresReady, setFeaturesReady] = useState(true);
+  // migration 003 (several assignees per card) — falls back to one assignee until it has been run
+  const multiAssign = useRef(true);
+  const [multiAssignReady, setMultiAssignReady] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [paletteOpen, setPaletteOpen] = useState(false);
   const lastSelected = useRef<string | null>(null);
@@ -50,10 +53,13 @@ function useTrackerState(me: Member) {
     const bad = res.find(r => r.error);
     if (bad?.error) { setError(bad.error.message); setLoading(false); return; }
     // optional tables (migration 002) — the app still works without them
-    const [deps, notifs] = await Promise.all([
+    const [deps, notifs, multi] = await Promise.all([
       supabase.from('card_dependencies').select('*'),
       supabase.from('notifications').select('*').order('id', { ascending: false }).limit(200),
+      supabase.from('cards').select('assignee_ids').limit(1),
     ]);
+    multiAssign.current = !multi.error;
+    setMultiAssignReady(!multi.error);
     const [m, b, c, k, ch, co, a] = res.map(r => r.data ?? []);
     const notifications = (notifs.error ? [] : notifs.data ?? []) as Notification[];
     // pop a toast for notifications that arrived since the last load
@@ -61,7 +67,7 @@ function useTrackerState(me: Member) {
       notifications.filter(n => n.id > seenNotif.current! && !n.read_at).slice(0, 3).reverse().forEach(n => toast(n.message, { icon: '🔔' }));
     }
     seenNotif.current = Math.max(seenNotif.current ?? 0, ...notifications.map(n => n.id), 0);
-    setDb({ team_members: m as Member[], boards: b as Board[], board_columns: c as Column[], cards: k as Card[], checklist_items: ch as ChecklistItem[], comments: co as Comment[], activity_log: a as DB['activity_log'],
+    setDb({ team_members: m as Member[], boards: b as Board[], board_columns: c as Column[], cards: (k as Card[]).map(x => ({ ...x, assignee_ids: x.assignee_ids?.length ? x.assignee_ids : x.assignee_id ? [x.assignee_id] : [] })), checklist_items: ch as ChecklistItem[], comments: co as Comment[], activity_log: a as DB['activity_log'],
       card_dependencies: (deps.error ? [] : deps.data ?? []) as Dependency[], notifications });
     setFeaturesReady(!deps.error && !notifs.error);
     setError(null);
@@ -121,6 +127,8 @@ function useTrackerState(me: Member) {
       column: (id: string) => colById.get(id),
       member: (id?: string | null) => (id ? memberById.get(id) : undefined),
       memberName: (id?: string | null) => (id ? memberById.get(id)?.display_name ?? 'Former member' : 'System'),
+      /** assignees of a card as members, in order */
+      assignees: (c: Card) => c.assignee_ids.map(id => memberById.get(id)).filter(Boolean) as Member[],
       columnsOf: (bid: string | null) => db.board_columns.filter(c => c.board_id === bid).sort((a, b) => a.position - b.position),
       cardsOf: (bid: string | null) => db.cards.filter(c => c.board_id === bid),
       checklistOf: (cid: string) => checklistByCard.get(cid) || [],
@@ -139,8 +147,8 @@ function useTrackerState(me: Member) {
 
   const matches = useCallback((c: Card) => {
     const f = filters;
-    if (f.assignee === '__none' && c.assignee_id) return false;
-    if (f.assignee && f.assignee !== '__none' && c.assignee_id !== f.assignee) return false;
+    if (f.assignee === '__none' && c.assignee_ids.length) return false;
+    if (f.assignee && f.assignee !== '__none' && !c.assignee_ids.includes(f.assignee)) return false;
     if (f.priority && c.priority !== f.priority) return false;
     if (f.section && c.section !== f.section) return false;
     if (f.category && c.category !== f.category) return false;
@@ -152,7 +160,7 @@ function useTrackerState(me: Member) {
     if (f.status === 'active') { const col = sel.column(c.column_id); if (!col || col.is_done || sel.columnsOf(col.board_id)[0]?.id === col.id) return false; }
     if (search) {
       const q = search.toLowerCase();
-      const hay = [c.title, c.description, c.section, c.category, c.change_notes, (c.labels || []).join(' '), sel.memberName(c.assignee_id)].join(' ').toLowerCase();
+      const hay = [c.title, c.description, c.section, c.category, c.change_notes, (c.labels || []).join(' '), c.assignee_ids.map(sel.memberName).join(' ')].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -176,6 +184,17 @@ function useTrackerState(me: Member) {
   }, [reloadSoon]);
 
   const must = <T,>({ data, error }: { data: T | null; error: { message: string } | null }) => { if (error) throw new Error(error.message); return data as T; };
+
+  /** local copy keeps assignee_id = first assignee; the DB gets assignee_ids (or assignee_id before migration 003) */
+  const withAssignees = (patch: Partial<Card>): Partial<Card> =>
+    patch.assignee_ids ? { ...patch, assignee_ids: [...new Set(patch.assignee_ids)], assignee_id: patch.assignee_ids[0] ?? null } : patch;
+  const toDb = (patch: Partial<Card>): Record<string, unknown> => {
+    if (!('assignee_ids' in patch)) return patch;
+    const { assignee_ids, assignee_id: _ignored, ...rest } = withAssignees(patch); void _ignored;
+    if (multiAssign.current) return { ...rest, assignee_ids };
+    if ((assignee_ids?.length ?? 0) > 1) toast.warning('Only the first person was saved — run migration_003 in Supabase to assign several people.');
+    return { ...rest, assignee_id: assignee_ids?.[0] ?? null };
+  };
 
   const patchLocal = (table: keyof DB, id: string, patch: Record<string, unknown>) =>
     setDb(d => ({ ...d, [table]: (d[table] as { id: string | number }[]).map(r => (r.id === id ? { ...r, ...patch } : r)) }));
@@ -219,15 +238,15 @@ function useTrackerState(me: Member) {
 
     createCard: (row: Partial<Card> & { board_id: string; column_id: string; title: string }, checklist: string[] = []) => run(async () => {
       const list = db.cards.filter(c => c.column_id === row.column_id).sort((a, b) => a.position - b.position);
-      const card = must<Card>(await supabase.from('cards').insert({ ...row, position: row.position ?? positionBetween(list, list.length) }).select().single());
+      const card = must<Card>(await supabase.from('cards').insert({ ...toDb(row), position: row.position ?? positionBetween(list, list.length) }).select().single());
       const items = checklist.map(t => t.trim()).filter(Boolean);
       if (items.length) must(await supabase.from('checklist_items').insert(items.map((text, i) => ({ card_id: card.id, text, position: (i + 1) * 1000 }))));
       await load();
       return card;
     }, 'Card created'),
     updateCard: (id: string, patch: Partial<Card>, ok?: string) => run(async () => {
-      patchLocal('cards', id, patch);
-      must(await supabase.from('cards').update(patch).eq('id', id));
+      patchLocal('cards', id, withAssignees(patch));
+      must(await supabase.from('cards').update(toDb(patch)).eq('id', id));
     }, ok),
     moveCard: (id: string, column_id: string, position: number) => run(async () => {
       const blockers = sel.openBlockers(id);
@@ -238,8 +257,8 @@ function useTrackerState(me: Member) {
     deleteCard: (id: string) => run(async () => { removeLocal('cards', id); must(await supabase.from('cards').delete().eq('id', id)); }, 'Card deleted'),
     duplicateCard: (id: string) => run(async () => {
       const c = db.cards.find(x => x.id === id)!;
-      const { title, description, section, category, change_type, change_notes, old_url, new_url, priority, labels, start_date, due_date, board_id, column_id } = c;
-      const nc = must<Card>(await supabase.from('cards').insert({ title: `${title} (copy)`, description, section, category, change_type, change_notes, old_url, new_url, priority, labels, start_date, due_date, board_id, column_id, position: c.position + 1 }).select().single());
+      const { title, description, section, category, change_type, change_notes, old_url, new_url, priority, labels, start_date, due_date, board_id, column_id, assignee_ids } = c;
+      const nc = must<Card>(await supabase.from('cards').insert(toDb({ title: `${title} (copy)`, description, section, category, change_type, change_notes, old_url, new_url, priority, labels, start_date, due_date, board_id, column_id, assignee_ids, position: c.position + 1 })).select().single());
       const items = sel.checklistOf(id);
       if (items.length) must(await supabase.from('checklist_items').insert(items.map(i => ({ card_id: nc.id, text: i.text, position: i.position }))));
       await load();
@@ -281,9 +300,19 @@ function useTrackerState(me: Member) {
 
     /* ---- bulk ---- */
     bulkUpdate: (ids: string[], patch: Partial<Card>, ok?: string) => run(async () => {
-      setDb(d => ({ ...d, cards: d.cards.map(c => (ids.includes(c.id) ? { ...c, ...patch } : c)) }));
-      must(await supabase.from('cards').update(patch).in('id', ids));
+      setDb(d => ({ ...d, cards: d.cards.map(c => (ids.includes(c.id) ? { ...c, ...withAssignees(patch) } : c)) }));
+      must(await supabase.from('cards').update(toDb(patch)).in('id', ids));
     }, ok ?? `Updated ${ids.length} card${ids.length === 1 ? '' : 's'}`),
+    /** add one person to every selected card (keeps existing assignees); null = unassign everyone */
+    bulkAssign: (ids: string[], memberId: string | null) => run(async () => {
+      for (const id of ids) {
+        const c = db.cards.find(x => x.id === id); if (!c) continue;
+        const next = memberId ? (c.assignee_ids.includes(memberId) ? null : [...c.assignee_ids, memberId]) : (c.assignee_ids.length ? [] : null);
+        if (!next) continue;
+        patchLocal('cards', id, withAssignees({ assignee_ids: next }));
+        must(await supabase.from('cards').update(toDb({ assignee_ids: next })).eq('id', id));
+      }
+    }, memberId ? `Assigned ${sel.memberName(memberId)} to ${ids.length} card${ids.length === 1 ? '' : 's'}` : `Unassigned ${ids.length} card${ids.length === 1 ? '' : 's'}`),
     bulkMove: (ids: string[], column_id: string) => run(async () => {
       const col = sel.column(column_id);
       const list = db.cards.filter(c => c.column_id === column_id);
@@ -311,7 +340,7 @@ function useTrackerState(me: Member) {
   };
 
   return {
-    me, db, loading, error, live, reload: load, featuresReady,
+    me, db, loading, error, live, reload: load, featuresReady, multiAssignReady,
     boardId, setBoardId: setBoardIdState, board: db.boards.find(b => b.id === boardId) ?? null,
     filters, setFilters: setFiltersState, search, setSearch, filtersActive, visibleCards, matches,
     openCardId, openCard: (id: string) => { setCreating(null); setOpenCardId(id); }, closeCard: () => setOpenCardId(null),

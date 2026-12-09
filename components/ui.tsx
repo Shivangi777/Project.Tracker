@@ -58,6 +58,19 @@ export function Tag({ children, className }: { children: React.ReactNode; classN
 /** kept for older imports */
 export const Chip = ({ children }: { children: React.ReactNode; color?: string; className?: string }) => <Tag>{children}</Tag>;
 
+/** Overlapping avatars for several assignees: shows up to `max`, then "+N". */
+export function AvatarStack({ members, size = 22, max = 3, className }: { members: (Member | undefined)[]; size?: number; max?: number; className?: string }) {
+  const list = members.filter(Boolean) as Member[];
+  if (!list.length) return <Avatar size={size} className={className} />;
+  const shown = list.slice(0, list.length > max ? max - 1 : max), extra = list.length - shown.length;
+  return (
+    <span className={cn('inline-flex shrink-0 items-center', className)} title={list.map(m => m.display_name).join(', ')}>
+      {shown.map((m, i) => <Avatar key={m.id} member={m} size={size} className={cn('ring-2 ring-white', i > 0 && '-ml-1.5')} />)}
+      {extra > 0 && <span style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }} className="-ml-1.5 inline-grid shrink-0 place-items-center rounded-full bg-[#e3e8ef] font-semibold text-ink-2 ring-2 ring-white tabular">+{extra}</span>}
+    </span>
+  );
+}
+
 /** "⌘" on Mac, "Ctrl" everywhere else (Windows / Linux / Android). */
 export function modKey() {
   if (typeof navigator === 'undefined') return 'Ctrl';

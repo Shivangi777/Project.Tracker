@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { Activity, CalendarDays, KanbanSquare, LayoutDashboard, Plus, Rows3, Search, Users, CornerDownLeft, FolderKanban } from 'lucide-react';
 import { useTracker } from './tracker-provider';
-import { Avatar, StatusDot } from './ui';
+import { Avatar, AvatarStack, StatusDot } from './ui';
 import { cn } from '@/lib/utils';
 
 type Item = { id: string; group: string; label: string; sub?: string; icon: React.ReactNode; right?: React.ReactNode; run: () => void };
@@ -36,7 +36,7 @@ export function CommandPalette() {
     const scored = t.db.cards.map(c => {
       if (!s) return null;
       const title = c.title.toLowerCase();
-      const hay = [c.description, c.section, c.category, c.change_notes, (c.labels || []).join(' '), t.memberName(c.assignee_id)].join(' ').toLowerCase();
+      const hay = [c.description, c.section, c.category, c.change_notes, (c.labels || []).join(' '), c.assignee_ids.map(t.memberName).join(' ')].join(' ').toLowerCase();
       const score = title.startsWith(s) ? 3 : title.includes(s) ? 2 : hay.includes(s) ? 1 : 0;
       return score ? { c, score } : null;
     }).filter(Boolean) as { c: (typeof t.db.cards)[number]; score: number }[];
@@ -45,7 +45,7 @@ export function CommandPalette() {
     const cardItems: Item[] = cards.map(c => {
       const col = t.column(c.column_id);
       return { id: c.id, group: s ? `Cards · ${scored.length}` : 'Recently updated', label: c.title, sub: `${boardName(c.board_id)} · ${col?.name ?? ''}`,
-        icon: <StatusDot color={col?.color} done={col?.is_done} />, right: <Avatar member={t.member(c.assignee_id)} size={18} />,
+        icon: <StatusDot color={col?.color} done={col?.is_done} />, right: <AvatarStack members={t.assignees(c)} size={18} max={2} />,
         run: () => { t.setBoardId(c.board_id); t.openCard(c.id); close(); } };
     });
     return s ? [...cardItems, ...nav] : [...nav.slice(0, 1), ...cardItems, ...nav.slice(1)];

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar as CalIcon, Check, ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react';
-import { Avatar, Popover, PriorityIcon, StatusDot } from './ui';
+import { Avatar, AvatarStack, Popover, PriorityIcon, StatusDot } from './ui';
 import { useTracker } from './tracker-provider';
 import { CATEGORIES, CHANGE_TYPES, PRIORITIES, PRIORITY_META } from '@/lib/constants';
 import { cn, fmtDate, todayStr } from '@/lib/utils';
@@ -103,19 +103,37 @@ export function StatusPicker({ boardId, value, onChange, variant = 'field', disa
 }
 
 /* =================== Assignee =================== */
-export function AssigneePicker({ value, onChange, variant = 'field', disabled, compact }: { value?: string | null; onChange: (id: string | null) => void; variant?: Variant; disabled?: boolean; compact?: boolean }) {
+/**
+ * Pick any number of assignees. The list stays open so several people can be ticked.
+ * `bulk`: for many selected cards — picking a person adds them to every card; "Unassign everyone" clears.
+ */
+export function AssigneePicker({ value, onChange, variant = 'field', disabled, compact, bulk }: {
+  value?: string[] | null; onChange: (ids: string[]) => void; variant?: Variant; disabled?: boolean; compact?: boolean; bulk?: boolean;
+}) {
   const t = useTracker(); const p = usePicker();
-  const m = t.member(value);
+  const ids = value ?? [];
+  const members = ids.map(id => t.member(id)).filter(Boolean) as NonNullable<ReturnType<typeof t.member>>[];
+  const label = bulk ? 'Assign' : !members.length ? 'Unassigned' : members.length === 1 ? members[0].display_name : members.length === 2 ? `${members[0].display_name} & ${members[1].display_name}` : `${members[0].display_name} +${members.length - 1}`;
+  const toggle = (id: string) => {
+    if (bulk) { onChange(id ? [id] : []); p.close(); return; }
+    if (!id) { onChange([]); return; }
+    onChange(ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
+  };
+  // me first, then everyone else
+  const people = [...t.db.team_members].sort((a, b) => (a.id === t.me.id ? -1 : b.id === t.me.id ? 1 : 0));
   return (
     <>
-      <Trigger ref={p.ref} variant={variant} disabled={disabled} onClick={p.toggle} label="Assignee" empty={!m} active={p.open}>
-        <Avatar member={m} size={18} />{!compact && <span className="truncate">{m ? m.display_name : value === undefined ? 'Assignee' : 'Unassigned'}</span>}
+      <Trigger ref={p.ref} variant={variant} disabled={disabled} onClick={p.toggle} label={bulk ? 'Assign' : 'Assignees'} empty={!members.length} active={p.open}>
+        {bulk ? <AvatarStack members={[]} size={18} /> : <AvatarStack members={members} size={18} max={compact ? 2 : 3} />}
+        {!compact && <span className="truncate">{label}</span>}
       </Trigger>
-      <Popover anchor={p.ref} open={p.open} onClose={p.close} width={220}>
-        <OptionList placeholder="Assign to…" selected={[value ?? '']}
-          options={[{ value: '', label: 'Unassigned', icon: <Avatar size={16} /> },
-            ...t.db.team_members.map(x => ({ value: x.id, label: x.display_name, icon: <Avatar member={x} size={16} />, hint: x.id === t.me.id ? 'You' : undefined }))]}
-          onPick={v => { onChange(v || null); p.close(); }} />
+      <Popover anchor={p.ref} open={p.open} onClose={p.close} width={240}>
+        <OptionList multi={!bulk} placeholder={bulk ? 'Add to selected cards…' : 'Assign people…'} selected={bulk ? [] : ids}
+          options={[{ value: '', label: bulk ? 'Unassign everyone' : 'Clear all', icon: <Avatar size={16} /> },
+            ...people.map(x => ({ value: x.id, label: x.display_name, icon: <Avatar member={x} size={16} />, hint: x.id === t.me.id ? 'You' : undefined }))]}
+          onPick={toggle}
+          footer={!t.multiAssignReady ? <div className="px-3 py-2 text-[11.5px] text-amber-700">Only one person is saved until <b>migration_003_multiple_assignees.sql</b> is run in Supabase.</div>
+            : !bulk && ids.length > 0 ? <div className="px-3 py-2 text-[11.5px] text-ink-3">{ids.length} assigned · click a name to add or remove</div> : undefined} />
       </Popover>
     </>
   );

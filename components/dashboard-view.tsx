@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, Che
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTracker, EMPTY_FILTERS } from './tracker-provider';
-import { Avatar, Ring, Skeleton, PriorityIcon, StatusDot } from './ui';
+import { Avatar, AvatarStack, Ring, Skeleton, PriorityIcon, StatusDot } from './ui';
 import { ActivityItem } from './activity-item';
 import { PRIORITIES, PRIORITY_META } from '@/lib/constants';
 import { cn, dueInfo, greeting, timeAgo, todayStr } from '@/lib/utils';
@@ -49,14 +49,14 @@ export function DashboardView() {
     cards.forEach(c => { const k = c.section || 'No section'; const x = sec.get(k) || { name: k, total: 0, done: 0, prog: 0 }; x.total++; if (t.isDone(c)) x.done++; else if (isStarted(c)) x.prog++; sec.set(k, x); });
     const sections = [...sec.values()].sort((a, b) => b.done / b.total - a.done / a.total || b.total - a.total);
     const people = [...t.db.team_members.map(m => m.id), null].map(id => {
-      const mine = cards.filter(c => (c.assignee_id || null) === id);
+      const mine = cards.filter(c => (id ? c.assignee_ids.includes(id) : !c.assignee_ids.length));
       return { id, total: mine.length, done: mine.filter(t.isDone).length, prog: mine.filter(isStarted).length, overdue: mine.filter(t.isOverdue).length, urgent: mine.filter(c => c.priority === 'urgent' && !t.isDone(c)).length };
     });
     return {
       total: cards.length, done: done.length, inProg: inProg.length, open: open.length,
       doneWeek: done.filter(c => c.completed_at && new Date(c.completed_at).getTime() > weekAgo).length,
       urgent: open.filter(c => c.priority === 'urgent').length, high: open.filter(c => c.priority === 'high').length,
-      overdue: cards.filter(t.isOverdue), unassigned: open.filter(c => !c.assignee_id).length,
+      overdue: cards.filter(t.isOverdue), unassigned: open.filter(c => !c.assignee_ids.length).length,
       series, status: [...status.values()], sections, people,
       byPrio: PRIORITIES.map(p => ({ p, n: open.filter(c => c.priority === p).length })),
       upcoming: open.filter(c => c.due_date).sort((a, b) => a.due_date!.localeCompare(b.due_date!)).slice(0, 40),
@@ -245,7 +245,7 @@ export function DashboardView() {
           <div className="thin-scroll mt-3 max-h-[300px] space-y-1 overflow-y-auto pr-1">
             {s.upcoming.map(c => { const d = dueInfo(c.due_date, false)!; return (
               <button key={c.id} onClick={() => t.openCard(c.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-slate-50">
-                <Avatar member={t.member(c.assignee_id)} size={26} />
+                <AvatarStack members={t.assignees(c)} size={26} max={2} />
                 <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-700">{c.title}</span>
                 <span className={cn('rounded-md px-2 py-0.5 text-[11px] font-semibold', d.tone === 'bad' ? 'bg-red-50 text-red-600' : d.tone === 'warn' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600')}>{d.label}</span>
               </button>
@@ -383,7 +383,7 @@ function DashCalendar({ cards }: { cards: Card[] }) {
                   <StatusDot color={col?.color} done={col?.is_done} />
                   <span className={cn('min-w-0 flex-1 truncate text-[13px] font-medium', t.isDone(c) ? 'text-slate-400 line-through' : t.isOverdue(c) ? 'text-red-600' : 'text-slate-700')}>{c.title}</span>
                   <span className="hidden shrink-0 text-[11px] text-slate-400 sm:inline">{col?.name}</span>
-                  <Avatar member={t.member(c.assignee_id)} size={22} />
+                  <AvatarStack members={t.assignees(c)} size={22} max={2} />
                 </button>
               );
             })}

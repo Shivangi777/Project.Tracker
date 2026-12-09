@@ -104,7 +104,7 @@ export function CreateCardModal() {
         <div className="flex flex-wrap items-center gap-1.5 px-5 pt-1 pb-4">
           <StatusPicker variant="chip" boardId={boardId} value={draft.column_id} onChange={v => set({ column_id: v })} />
           <PriorityPicker variant="chip" value={draft.priority} onChange={v => set({ priority: v })} />
-          <AssigneePicker variant="chip" value={draft.assignee_id} onChange={v => set({ assignee_id: v })} />
+          <AssigneePicker variant="chip" value={draft.assignee_ids ?? []} onChange={v => set({ assignee_ids: v })} />
           <DatePicker variant="chip" value={draft.due_date} placeholder="Due date" onChange={v => set({ due_date: v })} />
           <SectionPicker variant="chip" value={draft.section} onChange={v => set({ section: v })} />
           <CategoryPicker variant="chip" value={draft.category} onChange={v => set({ category: v })} />

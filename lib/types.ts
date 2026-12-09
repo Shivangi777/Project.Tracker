@@ -9,7 +9,11 @@ export interface Card {
   section: string | null; category: string | null; change_type: ChangeType | null; change_notes: string | null;
   old_url: string | null; new_url: string | null; priority: Priority; labels: string[];
   start_date: string | null; due_date: string | null; position: number;
-  assignee_id: string | null; assigned_by: string | null; assigned_at: string | null;
+  /** first assignee (kept in sync by the database) */
+  assignee_id: string | null;
+  /** everyone assigned to the card */
+  assignee_ids: string[];
+  assigned_by: string | null; assigned_at: string | null;
   created_by: string | null; updated_by: string | null; completed_at: string | null; created_at: string; updated_at: string;
 }
 export interface ChecklistItem { id: string; card_id: string; text: string; done: boolean; position: number; done_by: string | null; done_at: string | null; created_by: string | null; created_at: string; }

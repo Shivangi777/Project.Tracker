@@ -23,7 +23,7 @@ export function ListView() {
     switch (k) {
       case 'status': return (t.column(c.column_id)?.position ?? 0) * 1e7 + c.position;
       case 'priority': return PRIORITIES.indexOf(c.priority);
-      case 'assignee': return c.assignee_id ? t.memberName(c.assignee_id) : '~';
+      case 'assignee': return c.assignee_ids.length ? c.assignee_ids.map(t.memberName).join(', ') : '~';
       case 'created_by': return t.memberName(c.created_by);
       case 'due_date': return c.due_date ?? '9999';
       default: return String(c[k] ?? '~').toLowerCase();
@@ -31,11 +31,15 @@ export function ListView() {
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rows = useMemo(() => t.visibleCards(t.boardId).sort((a, b) => { const x = val(a, sort.key), y = val(b, sort.key); return (x > y ? 1 : x < y ? -1 : 0) * sort.dir; }), [t, sort]);
+  // a card with several assignees appears under each of them
+  const groupsOf = (c: Card): [string, React.ReactNode][] =>
+    group === 'assignee'
+      ? (c.assignee_ids.length ? c.assignee_ids.map(id => [t.memberName(id), <Avatar key="a" member={t.member(id)} size={16} />] as [string, React.ReactNode]) : [['Unassigned', <Avatar key="a" size={16} />]])
+      : [groupOf(c)];
   const groupOf = (c: Card): [string, React.ReactNode] => {
     switch (group) {
       case 'status': { const col = t.column(c.column_id); return [col?.name ?? '', <StatusDot key="s" color={col?.color} done={col?.is_done} />]; }
       case 'section': return [c.section || 'No section', null];
-      case 'assignee': return [c.assignee_id ? t.memberName(c.assignee_id) : 'Unassigned', <Avatar key="a" member={t.member(c.assignee_id)} size={16} />];
       case 'priority': return [PRIORITY_META[c.priority].label, <PriorityIcon key="p" p={c.priority} />];
       case 'category': return [c.category || 'No category', null];
       default: return ['', null];
@@ -43,16 +47,16 @@ export function ListView() {
   };
   const groups = new Map<string, { icon: React.ReactNode; rows: Card[] }>();
   if (group === 'status') cols.forEach(c => groups.set(c.name, { icon: <StatusDot color={c.color} done={c.is_done} />, rows: [] }));
-  rows.forEach(c => { const [g, icon] = groupOf(c); if (!groups.has(g)) groups.set(g, { icon, rows: [] }); groups.get(g)!.rows.push(c); });
-  const ordered = [...groups.values()].flatMap(g => g.rows.map(r => r.id));
+  rows.forEach(c => groupsOf(c).forEach(([g, icon]) => { if (!groups.has(g)) groups.set(g, { icon, rows: [] }); groups.get(g)!.rows.push(c); }));
+  const ordered = [...new Set([...groups.values()].flatMap(g => g.rows.map(r => r.id)))];
   const selCount = rows.filter(r => t.selected.has(r.id)).length;
 
   const exportCsv = () => {
-    const head = ['Title', 'Board', 'Status', 'Section', 'Category', 'Change type', 'Priority', 'Assignee', 'Assigned by', 'Assigned at', 'Created by', 'Created at', 'Start', 'Due', 'Completed at', 'Checklist done', 'Checklist total', 'Labels', 'Old URL', 'New URL', 'Description', 'What changed'];
+    const head = ['Title', 'Board', 'Status', 'Section', 'Category', 'Change type', 'Priority', 'Assignees', 'Assigned by', 'Assigned at', 'Created by', 'Created at', 'Start', 'Due', 'Completed at', 'Checklist done', 'Checklist total', 'Labels', 'Old URL', 'New URL', 'Description', 'What changed'];
     const q = (v: unknown) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
     const pick = selCount ? rows.filter(r => t.selected.has(r.id)) : rows;
     const lines = pick.map(c => { const it = t.checklistOf(c.id); return [c.title, t.db.boards.find(b => b.id === c.board_id)?.name, t.column(c.column_id)?.name, c.section, c.category, c.change_type ? CHANGE_TYPES[c.change_type] : '', c.priority,
-      c.assignee_id ? t.memberName(c.assignee_id) : '', c.assigned_by ? t.memberName(c.assigned_by) : '', c.assigned_at, t.memberName(c.created_by), c.created_at, c.start_date, c.due_date, c.completed_at,
+      c.assignee_ids.map(t.memberName).join(', '), c.assigned_by ? t.memberName(c.assigned_by) : '', c.assigned_at, t.memberName(c.created_by), c.created_at, c.start_date, c.due_date, c.completed_at,
       it.filter(i => i.done).length, it.length, (c.labels || []).join(' '), c.old_url, c.new_url, c.description, c.change_notes].map(q).join(','); });
     const blob = new Blob(['﻿' + [head.map(q).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `gteams-tracker-${todayStr()}.csv`; a.click(); URL.revokeObjectURL(a.href);
@@ -80,7 +84,7 @@ export function ListView() {
             <table className="w-full border-separate border-spacing-0 text-[13px]">
               <thead><tr>
                 <Th className="w-10 pl-4"><Checkbox label="Select all" checked={selCount === rows.length} indeterminate={selCount > 0 && selCount < rows.length} onChange={() => (selCount === rows.length ? t.clearSelection() : t.selectMany(rows.map(r => r.id)))} /></Th>
-                <Th k="title" className="min-w-[300px]">Title</Th><Th k="status">Status</Th><Th k="priority">Priority</Th><Th k="assignee">Assignee</Th>
+                <Th k="title" className="min-w-[300px]">Title</Th><Th k="status">Status</Th><Th k="priority">Priority</Th><Th k="assignee">Assignees</Th>
                 <Th k="due_date">Due</Th><Th k="section">Section</Th><Th k="created_by">Created by</Th><Th k="updated_at" className="pr-4">Updated</Th>
               </tr></thead>
               <tbody>
@@ -102,7 +106,7 @@ export function ListView() {
                           </td>
                           <td className={td}><StatusPicker variant="cell" boardId={c.board_id} value={c.column_id} onChange={v => { const l = t.db.cards.filter(x => x.column_id === v); t.actions.moveCard(c.id, v, Math.max(0, ...l.map(x => x.position)) + 1000); }} /></td>
                           <td className={td}><PriorityPicker variant="cell" value={c.priority} onChange={v => t.actions.updateCard(c.id, { priority: v })} /></td>
-                          <td className={td}><AssigneePicker variant="cell" value={c.assignee_id} onChange={v => t.actions.updateCard(c.id, { assignee_id: v })} /></td>
+                          <td className={td}><AssigneePicker variant="cell" value={c.assignee_ids} onChange={v => t.actions.updateCard(c.id, { assignee_ids: v })} /></td>
                           <td className={td}><DatePicker variant="cell" value={c.due_date} placeholder="—" tone={due?.tone === 'bad' ? 'bad' : due?.tone === 'warn' ? 'warn' : null} onChange={v => t.actions.updateCard(c.id, { due_date: v })} /></td>
                           <td className={cn(td, 'whitespace-nowrap text-ink-2')}>{c.section ?? <span className="text-ink-3">—</span>}</td>
                           <td className={cn(td, 'whitespace-nowrap text-ink-2')}>{t.memberName(c.created_by)}</td>

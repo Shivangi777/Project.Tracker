@@ -9,7 +9,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, CalendarDays, Lock, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2, KanbanSquare, ListChecks } from 'lucide-react';
 import { useTracker } from './tracker-provider';
-import { Avatar, Button, Checkbox, EmptyState, IconButton, Menu, PriorityIcon, Skeleton, StatusDot, Tag } from './ui';
+import { Avatar, AvatarStack, Button, Checkbox, EmptyState, IconButton, Menu, PriorityIcon, Skeleton, StatusDot, Tag } from './ui';
 import { FilterBar } from './filter-bar';
 import { cn, dueInfo, positionBetween } from '@/lib/utils';
 import { PRIORITY_META } from '@/lib/constants';
@@ -207,7 +207,7 @@ export function CardTile({ card, overlay, ordered }: { card: Card; overlay?: boo
         {items.length > 0 && <span className={cn('inline-flex items-center gap-1 tabular', itemsDone === items.length && 'text-[#15803d]')}><ListChecks className="h-3 w-3" />{itemsDone}/{items.length}</span>}
         {comments > 0 && <span className="inline-flex items-center gap-1"><MessageSquare className="h-3 w-3" />{comments}</span>}
         <span className="flex-1" />
-        <Avatar member={t.member(card.assignee_id)} size={22} />
+        <AvatarStack members={t.assignees(card)} size={22} />
       </div>
     </article>
   );

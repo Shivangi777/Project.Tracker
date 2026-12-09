@@ -48,7 +48,7 @@ export function PropertiesPanel({ card, onChange }: { card: Draft & { board_id: 
   return (
     <div className="space-y-0.5">
       <Prop label="Status"><StatusPicker boardId={card.board_id} value={card.column_id} onChange={v => onChange({ column_id: v })} /></Prop>
-      <Prop label="Assignee"><AssigneePicker value={card.assignee_id} onChange={v => onChange({ assignee_id: v })} /></Prop>
+      <Prop label="Assignees"><AssigneePicker value={card.assignee_ids} onChange={v => onChange({ assignee_ids: v })} /></Prop>
       <Prop label="Priority"><PriorityPicker value={card.priority} onChange={v => onChange({ priority: v })} /></Prop>
       <Prop label="Start date"><DatePicker value={card.start_date} placeholder="No start date" onChange={v => onChange({ start_date: v })} /></Prop>
       <Prop label="Due date"><DatePicker value={card.due_date} placeholder="No due date" min={card.start_date} tone={due?.tone === 'bad' ? 'bad' : due?.tone === 'warn' ? 'warn' : null} onChange={v => onChange({ due_date: v })} /></Prop>
@@ -147,7 +147,7 @@ export function CardSheet() {
           <PropertiesPanel card={card} onChange={update} />
           <div className="mt-4 space-y-2 border-t border-line px-2 pt-4 text-[12px] text-ink-3">
             <MetaLine label="Created" id={card.created_by} when={card.created_at} />
-            {card.assignee_id && <MetaLine label="Assigned" id={card.assigned_by} when={card.assigned_at} />}
+            {card.assignee_ids.length > 0 && <MetaLine label="Assigned" id={card.assigned_by} when={card.assigned_at} />}
             <MetaLine label="Updated" id={card.updated_by} when={card.updated_at} />
             {card.completed_at && <div className="flex items-center gap-1.5 text-[#15803d]"><Check className="h-3.5 w-3.5" />Completed {timeAgo(card.completed_at)}</div>}
           </div>

@@ -20,7 +20,7 @@ export function BulkBar() {
         </span>
         <span className="mx-1 h-5 w-px bg-line" />
         {oneBoard && <StatusPicker variant="chip" boardId={oneBoard} value={null} placeholder="Move to" onChange={v => t.actions.bulkMove(ids, v)} />}
-        <AssigneePicker variant="chip" value={undefined} onChange={v => t.actions.bulkUpdate(ids, { assignee_id: v })} />
+        <AssigneePicker variant="chip" bulk value={[]} onChange={v => t.actions.bulkAssign(ids, v[0] ?? null)} />
         <PriorityPicker variant="chip" value={null} onChange={v => t.actions.bulkUpdate(ids, { priority: v })} />
         <DatePicker variant="chip" value={null} placeholder="Due date" onChange={v => t.actions.bulkUpdate(ids, { due_date: v })} />
         <TextOptionPicker variant="chip" label="Add label" icon={<TagIcon className="h-3.5 w-3.5" />} options={t.labels} value={null} onChange={v => v && t.actions.bulkLabel(ids, v)} />

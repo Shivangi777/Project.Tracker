@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useTracker } from './tracker-provider';
-import { Avatar, Button, IconButton, Skeleton, StatusDot } from './ui';
+import { Avatar, AvatarStack, Button, IconButton, Skeleton, StatusDot } from './ui';
 import { FilterBar } from './filter-bar';
 import { cn, todayStr } from '@/lib/utils';
 
@@ -53,7 +53,7 @@ export function CalendarView() {
                       <button key={c.id} onClick={() => t.openCard(c.id)} title={c.title}
                         className={cn('flex h-6 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-[12px] font-medium hover:bg-hover', late ? 'bg-red-50 text-red-700' : t.isDone(c) ? 'text-ink-3 line-through' : 'bg-brand-50/60 text-ink')}>
                         <StatusDot color={col?.color} done={col?.is_done} size={8} /><span className="min-w-0 flex-1 truncate">{c.title}</span>
-                        {c.assignee_id && <Avatar member={t.member(c.assignee_id)} size={14} />}
+                        {c.assignee_ids.length > 0 && <AvatarStack members={t.assignees(c)} size={14} max={2} />}
                       </button>
                     );
                   })}
@@ -90,7 +90,7 @@ function Agenda({ days, byDay }: { days: Date[]; byDay: Map<string, ReturnType<R
                 <button key={c.id} onClick={() => t.openCard(c.id)} className="flex h-11 w-full items-center gap-2.5 border-b border-line px-3 text-left last:border-0">
                   <StatusDot color={col?.color} done={col?.is_done} />
                   <span className={cn('min-w-0 flex-1 truncate text-[13.5px]', t.isOverdue(c) && 'text-[#dc2626]', t.isDone(c) && 'text-ink-3 line-through')}>{c.title}</span>
-                  <Avatar member={t.member(c.assignee_id)} size={20} />
+                  <AvatarStack members={t.assignees(c)} size={20} />
                 </button>
               );
             })}

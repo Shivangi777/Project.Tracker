@@ -19,7 +19,7 @@ export function PeopleView() {
       <FilterBar />
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {people.map(({ id, m }) => {
-          const mine = cards.filter(c => (c.assignee_id || null) === id);
+          const mine = cards.filter(c => (id ? c.assignee_ids.includes(id) : !c.assignee_ids.length));
           if (!id && !mine.length) return null;
           const open = mine.filter(c => !t.isDone(c)), done = mine.filter(t.isDone);
           const active = open.filter(c => c.column_id !== firstCol).length, late = mine.filter(t.isOverdue).length;
